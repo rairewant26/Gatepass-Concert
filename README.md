@@ -2,7 +2,7 @@
 
 **Single-entry QR + 6-digit PIN entry system for concerts, built on AWS.**
 
-> Built for the AWS Hackathon @ KIIT · [TRACK NAME] track
+> Built for the AWS Hackathon @ KIIT · [Gate Pass] track
 
 🔗 **Live demo:** [Url to be pasted]
 🎥 **Demo video:** [Video to be pasted]
