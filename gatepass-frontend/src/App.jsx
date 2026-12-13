@@ -1,61 +1,45 @@
 /**
  * GatePass 2FA — Main application.
  *
- * Connects all visual components, authentication,
- * AWS services, themes and interactive features.
+ * Connects visual components, authentication,
+ * AWS services, themes, floating navigation
+ * and interactive features.
  */
 
 import React, {
   useState,
   useEffect,
   useCallback,
+  memo,
 } from "react";
 
 import { X } from "lucide-react";
 
 // Application context
-import StagePhotoContext
-  from "./context/StagePhotoContext.js";
+import StagePhotoContext from "./context/StagePhotoContext.js";
 
 // Application hooks
-import useGatePass
-  from "./hooks/useGatePass.js";
-
-import useScrollAndPointer
-  from "./hooks/useScrollAndPointer.js";
-
-import useConcertPhotos
-  from "./hooks/useConcertPhotos.js";
+import useGatePass from "./hooks/useGatePass.js";
+import useScrollAndPointer from "./hooks/useScrollAndPointer.js";
+import useConcertPhotos from "./hooks/useConcertPhotos.js";
 
 // Layout components
-import Header
-  from "./components/layout/Header.jsx";
+import Header from "./components/layout/Header.jsx";
+import Footer from "./components/layout/Footer.jsx";
+import BackgroundLayers from "./components/layout/BackgroundLayers.jsx";
 
-import Footer
-  from "./components/layout/Footer.jsx";
-
-import BackgroundLayers
-  from "./components/layout/BackgroundLayers.jsx";
+// Common components
+import BackToTop from "./components/common/BackToTop.jsx";
 
 // Website sections
-import HeroSection
-  from "./components/sections/HeroSection.jsx";
-
-import ConcertInfoSection
-  from "./components/sections/ConcertInfoSection.jsx";
-
-import VerifyPassSection
-  from "./components/sections/VerifyPassSection.jsx";
-
-import DigitalPassSection
-  from "./components/sections/DigitalPassSection.jsx";
-
-import ExperienceSection
-  from "./components/sections/ExperienceSection.jsx";
+import HeroSection from "./components/sections/HeroSection.jsx";
+import ConcertInfoSection from "./components/sections/ConcertInfoSection.jsx";
+import VerifyPassSection from "./components/sections/VerifyPassSection.jsx";
+import DigitalPassSection from "./components/sections/DigitalPassSection.jsx";
+import ExperienceSection from "./components/sections/ExperienceSection.jsx";
 
 // Administrator dashboard
-import AdminDrawer
-  from "./components/admin/AdminDrawer.jsx";
+import AdminDrawer from "./components/admin/AdminDrawer.jsx";
 
 // Cognito authentication services
 import {
@@ -96,38 +80,103 @@ const AUTH_TITLES = {
 };
 
 /**
+ * Isolate cinematic background animations.
+ *
+ * Scroll updates affect this component rather
+ * than re-rendering the entire application.
+ */
+const AnimatedBackground = memo(
+  function AnimatedBackground({ isDark }) {
+    const motion = useScrollAndPointer();
+
+    return (
+      <BackgroundLayers
+        isDark={isDark}
+        {...motion}
+      />
+    );
+  }
+);
+
+/**
+ * Isolate the hero's pointer and scroll animations.
+ */
+const AnimatedHero = memo(
+  function AnimatedHero({
+    isDark,
+    heroShowcaseKey,
+    setHeroShowcaseKey,
+  }) {
+    const motion = useScrollAndPointer();
+
+    return (
+      <HeroSection
+        isDark={isDark}
+        {...motion}
+        heroShowcaseKey={heroShowcaseKey}
+        setHeroShowcaseKey={setHeroShowcaseKey}
+      />
+    );
+  }
+);
+
+/**
+ * Detect touch devices without tracking
+ * continuous scroll or pointer movement.
+ */
+function useTouchDevice() {
+  const [isTouchDevice, setIsTouchDevice] =
+    useState(() =>
+      typeof window !== "undefined"
+        ? window.matchMedia("(pointer: coarse)").matches
+        : false
+    );
+
+  useEffect(() => {
+    const query = window.matchMedia(
+      "(pointer: coarse)"
+    );
+
+    function updateDevice() {
+      setIsTouchDevice(query.matches);
+    }
+
+    updateDevice();
+
+    query.addEventListener(
+      "change",
+      updateDevice
+    );
+
+    return () => {
+      query.removeEventListener(
+        "change",
+        updateDevice
+      );
+    };
+  }, []);
+
+  return isTouchDevice;
+}
+
+/**
  * Authentication dialog.
  *
  * Handles registration, login, email verification,
- * password recovery and Cognito sign-in challenges.
+ * password recovery and Cognito challenges.
  */
 function AuthDialog({
   gatePass,
   onClose,
 }) {
-  const [mode, setMode] =
-    useState("login");
-
-  const [email, setEmail] =
-    useState("");
-
-  const [password, setPassword] =
-    useState("");
-
-  const [code, setCode] =
-    useState("");
-
-  const [challenge, setChallenge] =
-    useState("");
-
-  const [busy, setBusy] =
-    useState(false);
-
-  const [error, setError] =
-    useState("");
-
-  const [message, setMessage] =
-    useState("");
+  const [mode, setMode] = useState("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [challenge, setChallenge] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
 
   /**
    * Switch authentication workflows and
@@ -135,7 +184,6 @@ function AuthDialog({
    */
   function switchMode(nextMode) {
     setMode(nextMode);
-
     setPassword("");
     setCode("");
     setError("");
@@ -150,8 +198,7 @@ function AuthDialog({
     const previousOverflow =
       document.body.style.overflow;
 
-    document.body.style.overflow =
-      "hidden";
+    document.body.style.overflow = "hidden";
 
     return () => {
       document.body.style.overflow =
@@ -196,9 +243,7 @@ function AuthDialog({
 
     if (supportedChallenges.includes(step)) {
       setChallenge(step);
-
       switchMode("challenge");
-
       return;
     }
 
@@ -270,10 +315,7 @@ function AuthDialog({
 
         // Confirm the institutional email address.
         case "verify": {
-          await verifyEmail(
-            email,
-            code
-          );
+          await verifyEmail(email, code);
 
           switchMode("login");
 
@@ -428,7 +470,6 @@ function AuthDialog({
           shadow-[0_20px_80px_rgba(0,0,0,0.8)]
         "
       >
-
         {/* Authentication heading */}
         <div
           className="
@@ -442,9 +483,7 @@ function AuthDialog({
               fontFamily:
                 "'Cormorant Garamond', Georgia, serif",
             }}
-            className="
-              text-3xl font-semibold
-            "
+            className="text-3xl font-semibold"
           >
             {AUTH_TITLES[mode]}
           </h2>
@@ -477,14 +516,9 @@ function AuthDialog({
           onSubmit={handleSubmit}
           className="space-y-4"
         >
-
           {/* Institutional email address */}
           {mode !== "challenge" && (
-            <label
-              className="
-                block text-xs space-y-2
-              "
-            >
+            <label className="block text-xs space-y-2">
               <span>KIIT email address</span>
 
               <input
@@ -505,11 +539,7 @@ function AuthDialog({
 
           {/* Email or authentication code */}
           {needsCode && (
-            <label
-              className="
-                block text-xs space-y-2
-              "
-            >
+            <label className="block text-xs space-y-2">
               <span>Verification code</span>
 
               <input
@@ -530,11 +560,7 @@ function AuthDialog({
 
           {/* Password input */}
           {needsPassword && (
-            <label
-              className="
-                block text-xs space-y-2
-              "
-            >
+            <label className="block text-xs space-y-2">
               <span>
                 {mode === "login"
                   ? "Password"
@@ -701,8 +727,8 @@ function AuthDialog({
 /**
  * Main GatePass application.
  *
- * Combines application state, authenticated services,
- * website sections and administrator controls.
+ * Connects authentication, themes, visual
+ * components and administrator controls.
  */
 export default function App() {
 
@@ -728,15 +754,15 @@ export default function App() {
   // APPLICATION HOOKS
   // ==============================
 
-  // Scroll progress and pointer-responsive animations.
-  const motion =
-    useScrollAndPointer();
+  // Detect touch-oriented devices.
+  const isTouchDevice =
+    useTouchDevice();
 
   // Concert photograph loading and selection.
   const photos =
     useConcertPhotos();
 
-  // Authentication, credentials and AWS operations.
+  // Authentication and AWS operations.
   const gatePass =
     useGatePass({
       guestVisible: true,
@@ -763,10 +789,6 @@ export default function App() {
 
   /**
    * Close the administrator dashboard.
-   *
-   * A stable callback prevents the drawer's
-   * focus-management effect from restarting
-   * unnecessarily on every render.
    */
   const closeAdminDrawer = useCallback(() => {
     setAdminDrawerOpen(false);
@@ -778,7 +800,6 @@ export default function App() {
    */
   async function handleLogout() {
     setAdminDrawerOpen(false);
-
     setAuthOpen(false);
 
     try {
@@ -806,8 +827,7 @@ export default function App() {
   }, [gatePass.isAdmin]);
 
   /**
-   * Close the login dialog after successful
-   * authentication or session restoration.
+   * Close login after successful authentication.
    */
   useEffect(() => {
     if (gatePass.user) {
@@ -824,12 +844,17 @@ export default function App() {
       value={photos.resolvedPhotos}
     >
       <div
+        id="gatepass-app"
         className={`
           relative min-h-screen
-          overflow-x-hidden
+
+          overflow-x-clip
+
           transition-colors duration-500
+
           selection:bg-[#D4AF37]
           selection:text-[#050505]
+
           ${
             isDark
               ? "dark bg-[#050505] text-[#F5F1E8]"
@@ -837,14 +862,30 @@ export default function App() {
           }
         `}
       >
+        {/* Dynamic sticky-header navigation offsets */}
+        <style>{`
+          #gatepass-app #hero,
+          #gatepass-app #concert-info,
+          #gatepass-app #verify-pass,
+          #gatepass-app #digital-pass,
+          #gatepass-app #the-experience {
+            scroll-margin-top:
+              var(--gatepass-header-offset, 140px);
+          }
+
+          @media (prefers-reduced-motion: reduce) {
+            html {
+              scroll-behavior: auto !important;
+            }
+          }
+        `}</style>
 
         {/* Cinematic background effects */}
-        <BackgroundLayers
+        <AnimatedBackground
           isDark={isDark}
-          {...motion}
         />
 
-        {/* Navigation and account controls */}
+        {/* Rounded floating navigation header */}
         <Header
           isDark={isDark}
           setTheme={setTheme}
@@ -861,9 +902,8 @@ export default function App() {
         <main>
 
           {/* Landing page */}
-          <HeroSection
+          <AnimatedHero
             isDark={isDark}
-            {...motion}
             heroShowcaseKey={
               photos.heroShowcaseKey
             }
@@ -888,9 +928,7 @@ export default function App() {
           <DigitalPassSection
             isDark={isDark}
             gatePass={gatePass}
-            isTouchDevice={
-              motion.isTouchDevice
-            }
+            isTouchDevice={isTouchDevice}
             onLogin={openLogin}
           />
 
@@ -898,10 +936,16 @@ export default function App() {
           <ExperienceSection
             isDark={isDark}
           />
+
         </main>
 
         {/* Cinematic footer */}
         <Footer />
+
+        {/* Floating Back to Top button */}
+        <BackToTop
+          isDark={isDark}
+        />
 
         {/* Administrator dashboard */}
         <AdminDrawer
