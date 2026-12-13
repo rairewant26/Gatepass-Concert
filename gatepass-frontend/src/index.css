@@ -1,0 +1,403 @@
+/*
+ * GatePass 2FA — Global styles.
+ *
+ * Contains typography, Tailwind CSS,
+ * cinematic animations and accessibility rules.
+ */
+
+/* ==============================
+   GOOGLE FONTS
+   ============================== */
+
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500;700&family=Space+Grotesk:wght@400;500;600;700&display=swap");
+
+/* ==============================
+   TAILWIND CSS
+   ============================== */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==============================
+   GLOBAL VARIABLES
+   ============================== */
+
+:root {
+  --gold: #d4af37;
+  --light-gold: #f2d88a;
+  --dark-gold: #8c7130;
+
+  --obsidian: #050505;
+  --dark-surface: #101010;
+
+  --ivory: #f5f1e8;
+  --champagne: #faf6ee;
+
+  font-family: "Inter", sans-serif;
+
+  font-synthesis: none;
+
+  text-rendering: optimizeLegibility;
+
+  -webkit-font-smoothing: antialiased;
+
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ==============================
+   DOCUMENT STYLES
+   ============================== */
+
+html {
+  scroll-behavior: smooth;
+
+  background-color: #050505;
+
+  scroll-padding-top: 90px;
+}
+
+body {
+  margin: 0;
+
+  min-width: 320px;
+
+  min-height: 100vh;
+
+  font-family: "Inter", sans-serif;
+}
+
+#root {
+  min-height: 100vh;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* ==============================
+   TYPOGRAPHY
+   ============================== */
+
+.font-mono {
+  font-family:
+    "JetBrains Mono",
+    monospace;
+}
+
+.font-editorial {
+  font-family:
+    "Cormorant Garamond",
+    Georgia,
+    serif;
+}
+
+.font-display {
+  font-family:
+    "Bebas Neue",
+    sans-serif;
+}
+
+.font-technical {
+  font-family:
+    "Space Grotesk",
+    sans-serif;
+}
+
+/* ==============================
+   BUTTONS AND INPUTS
+   ============================== */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #d4af37;
+
+  outline-offset: 3px;
+}
+
+input,
+textarea,
+select {
+  accent-color: #d4af37;
+}
+
+/* ==============================
+   TEXT SELECTION
+   ============================== */
+
+::selection {
+  color: #050505;
+
+  background-color: #d4af37;
+}
+
+/* ==============================
+   SCROLLBAR STYLING
+   ============================== */
+
+::-webkit-scrollbar {
+  width: 7px;
+
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: #101010;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #8c7130;
+
+  border-radius: 2px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #d4af37;
+}
+
+/* ==============================
+   CINEMATIC IMAGE MOVEMENT
+   ============================== */
+
+/*
+ * Slowly zooms and translates a photograph,
+ * producing a cinematic Ken Burns effect.
+ */
+
+@keyframes kenBurnsSlow {
+  0% {
+    transform:
+      scale3d(1, 1, 1)
+      translate3d(0, 0, 0);
+  }
+
+  50% {
+    transform:
+      scale3d(1.06, 1.06, 1)
+      translate3d(-0.8%, -0.6%, 0);
+  }
+
+  100% {
+    transform:
+      scale3d(1, 1, 1)
+      translate3d(0, 0, 0);
+  }
+}
+
+/* ==============================
+   FLOATING GOLD PARTICLES
+   ============================== */
+
+/*
+ * Moves decorative gold particles upward
+ * while gradually changing their opacity.
+ */
+
+@keyframes floatMote {
+  0% {
+    transform:
+      translate3d(0, 0, 0);
+
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 0.55;
+  }
+
+  75% {
+    opacity: 0.35;
+  }
+
+  100% {
+    transform:
+      translate3d(18px, -110px, 0);
+
+    opacity: 0;
+  }
+}
+
+/* ==============================
+   GOLD CHECKMARK ANIMATION
+   ============================== */
+
+/*
+ * Draws an SVG checkmark progressively.
+ */
+
+@keyframes drawGoldCheck {
+  0% {
+    stroke-dashoffset: 48;
+  }
+
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* ==============================
+   METALLIC LIGHT SWEEP
+   ============================== */
+
+/*
+ * Moves a reflective gold highlight
+ * across the digital credential.
+ */
+
+@keyframes sweepSheen {
+  0% {
+    transform:
+      translate3d(-140%, 0, 0)
+      skewX(-22deg);
+  }
+
+  100% {
+    transform:
+      translate3d(260%, 0, 0)
+      skewX(-22deg);
+  }
+}
+
+/* ==============================
+   QR SCANNER ANIMATION
+   ============================== */
+
+/*
+ * Moves the decorative scanning line
+ * vertically inside the camera viewport.
+ */
+
+@keyframes scanLine {
+  0% {
+    top: 0;
+
+    opacity: 0.4;
+  }
+
+  50% {
+    opacity: 1;
+  }
+
+  100% {
+    top: calc(100% - 2px);
+
+    opacity: 0.4;
+  }
+}
+
+/* ==============================
+   FADE-IN ANIMATION
+   ============================== */
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+
+    transform: translateY(0);
+  }
+}
+
+/* ==============================
+   ANIMATION UTILITY CLASSES
+   ============================== */
+
+.animate-ken-burns {
+  animation:
+    kenBurnsSlow
+    18s ease-in-out infinite;
+}
+
+.animate-gold-check {
+  stroke-dasharray: 48;
+
+  animation:
+    drawGoldCheck
+    0.6s ease-out forwards;
+}
+
+.animate-fade-in {
+  animation:
+    fadeIn
+    0.4s ease-out forwards;
+}
+
+/* ==============================
+   DIGITAL CREDENTIAL UTILITIES
+   ============================== */
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+
+  -webkit-backface-visibility: hidden;
+}
+
+/* ==============================
+   RESPONSIVE ADJUSTMENTS
+   ============================== */
+
+@media (max-width: 640px) {
+  html {
+    scroll-padding-top: 120px;
+  }
+
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* ==============================
+   REDUCED MOTION ACCESSIBILITY
+   ============================== */
+
+/*
+ * Respect the operating system's reduced
+ * motion preference for CSS animations.
+ */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+
+    animation-iteration-count: 1 !important;
+
+    transition-duration: 0.01ms !important;
+
+    scroll-behavior: auto !important;
+  }
+}
