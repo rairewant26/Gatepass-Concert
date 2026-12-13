@@ -221,3 +221,69 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# =========================
+# Environment configuration
+# =========================
+
+.env
+.env.*
+!.env.example
+
+# =========================
+# AWS credentials and keys
+# =========================
+
+.aws/
+credentials
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# =========================
+# Python generated files
+# =========================
+
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Python virtual environments
+
+.venv/
+venv/
+env/
+
+# =========================
+# Frontend generated files
+# =========================
+
+node_modules/
+dist/
+build/
+.vite/
+
+# =========================
+# Deployment artifacts
+# =========================
+
+*.zip
+backend-package/
+
+# =========================
+# Logs and temporary files
+# =========================
+
+*.log
+*.tmp
+
+# =========================
+# Operating system files
+# =========================
+
+.DS_Store
+Thumbs.db           
