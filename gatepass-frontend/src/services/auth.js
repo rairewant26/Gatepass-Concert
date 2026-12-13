@@ -61,17 +61,15 @@ function requireAuthConfiguration() {
 }
 
 // Normalize and validate a university email address.
-export function normalizeEmail(email) {
-  const normalized = String(email || "")
+function normalizeEmail(email) {
+  const normalized = String(email ?? "")
     .trim()
     .toLowerCase();
 
-  if (
-    !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@kiit\.ac\.in$/.test(
-      normalized
-    )
-  ) {
-    throw new Error("Use a valid @kiit.ac.in email address.");
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+  if (!emailRegex.test(normalized)) {
+    throw new Error("Please enter a valid email address.");
   }
 
   return normalized;

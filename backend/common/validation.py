@@ -123,7 +123,7 @@ def validate_name(value):
 
 def validate_email(value):
     """
-    Validate and normalize a KIIT email address.
+    Validate and normalize an email address from any domain.
 
     Returns:
         Lowercase email address.
@@ -133,7 +133,6 @@ def validate_email(value):
     """
 
     if not isinstance(value, str):
-
         raise ApiError(
             400,
             "INVALID_EMAIL",
@@ -142,7 +141,16 @@ def validate_email(value):
 
     email = value.strip().lower()
 
-    pattern = r"^[a-z0-9._%+\-]+@kiit\.ac\.in$"
+    pattern = r"^[^\s@]+@[^\s@]+\.[^\s@]+$"
+
+    if not re.fullmatch(pattern, email):
+        raise ApiError(
+            400,
+            "INVALID_EMAIL",
+            "Please enter a valid email address."
+        )
+
+    return email
 
     if (
         len(email) > 254
