@@ -107,8 +107,6 @@ All services are serverless, so the app scales automatically and costs almost no
 | POST | `/gate/confirm` | Admin | Verify PIN and check in |
 | GET | `/audit` | Admin | Live audit log |
 
-Full details are in [`docs/api-contract.md`](docs/api-contract.md).
-
 ## Project Structure
 
 ```
