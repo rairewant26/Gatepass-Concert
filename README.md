@@ -2,7 +2,7 @@
 
 **Single-entry QR + 6-digit PIN entry system for concerts, built on AWS.**
 
-> Built for the AWS Hackathon @ KIIT · [TRACK NAME] track
+> Built for the AWS Hackathon @ KIIT · [Gate Pass]
 
 🔗 **Live demo:** [Url to be pasted]
 🎥 **Demo video:** [Video to be pasted]
@@ -170,7 +170,6 @@ VITE_AWS_REGION=
 - [Preventing two gates from checking in the same pass at once]
 - [Making the scanner work on phones over HTTPS]
 - [Not allowing multiple people to check-in using one pass]
-- []
 
 ## What's Next
 
@@ -181,8 +180,8 @@ VITE_AWS_REGION=
 
 ## Team
 
-- **[Rewant Rai and Janmejay Misra]**: Backend and AWS infrastructure
-- **[Swastik Banik and Soutrik Banerjee]**: Frontend
+- **[Rewant Rai and Janmejay Misra]**: Backend 
+- **[Swastik Banik and Soutrik Banerjee]**: Frontend and AWS infrastructure
 
 ---
 
