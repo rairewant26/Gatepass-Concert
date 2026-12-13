@@ -43,6 +43,7 @@ export function HeroSection({
       id="hero"
       className="
         relative z-10
+        scroll-mt-28 md:scroll-mt-20
         min-h-[calc(100vh-4rem)]
         flex flex-col justify-between
         px-4 sm:px-8 pt-10 pb-10

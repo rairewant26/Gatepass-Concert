@@ -70,6 +70,7 @@ export function ConcertInfoSection({
       id="concert-info"
       className="
         relative z-10
+        scroll-mt-28 md:scroll-mt-20
         py-24 sm:py-32
         px-4 sm:px-8
         max-w-6xl mx-auto

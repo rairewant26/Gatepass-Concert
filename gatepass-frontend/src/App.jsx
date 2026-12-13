@@ -27,9 +27,6 @@ import useScrollAndPointer
 import useConcertPhotos
   from "./hooks/useConcertPhotos.js";
 
-import useDarkAnalogAmbient
-  from "./hooks/useDarkAnalogAmbient.js";
-
 // Layout components
 import Header
   from "./components/layout/Header.jsx";
@@ -739,10 +736,6 @@ export default function App() {
   const photos =
     useConcertPhotos();
 
-  // Optional Web Audio soundscape.
-  const audio =
-    useDarkAnalogAmbient();
-
   // Authentication, credentials and AWS operations.
   const gatePass =
     useGatePass({
@@ -856,8 +849,6 @@ export default function App() {
           isDark={isDark}
           setTheme={setTheme}
           {...photos}
-          toggleAmbient={audio.toggleAudio}
-          ambientOn={audio.isPlaying}
           setAdminDrawerOpen={setAdminDrawerOpen}
           user={gatePass.user}
           isAdmin={gatePass.isAdmin}
