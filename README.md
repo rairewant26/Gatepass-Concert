@@ -158,7 +158,7 @@ VITE_AWS_REGION=
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | [DEMO ADMIN EMAIL] | [DEMO PASSWORD] |
+| Admin | banikswastik28@gmail.com | Soutrik@2512 |
 | Guest | [DEMO GUEST EMAIL] | [DEMO PASSWORD] |
 
 ## Screenshots
