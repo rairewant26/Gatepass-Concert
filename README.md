@@ -4,8 +4,8 @@
 
 > Built for the AWS Hackathon @ KIIT · [TRACK NAME] track
 
-🔗 **Live demo:** [PASTE LIVE URL]
-🎥 **Demo video:** [PASTE VIDEO LINK]
+🔗 **Live demo:** [Url to be pasted]
+🎥 **Demo video:** [Video to be pasted]
 
 ---
 
@@ -165,13 +165,14 @@ VITE_AWS_REGION=
 
 ## Screenshots
 
-[ADD 3 to 4 SCREENSHOTS: Gate Scanner on mobile, Roster & Audit on laptop, Digital ID Card]
+[Yet to be added]
 
 ## Challenges We Solved
 
-- [E.g., preventing two gates from checking in the same pass at once]
-- [E.g., making the scanner work on phones over HTTPS]
-- [YOUR OWN CHALLENGE]
+- [Preventing two gates from checking in the same pass at once]
+- [Making the scanner work on phones over HTTPS]
+- [Not allowing multiple people to check-in using one pass]
+- []
 
 ## What's Next
 
@@ -182,8 +183,8 @@ VITE_AWS_REGION=
 
 ## Team
 
-- **[YOUR NAME]**: Backend and AWS infrastructure
-- **[TEAMMATE NAME]**: Frontend
+- **[Rewant Rai and Janmejay Misra]**: Backend and AWS infrastructure
+- **[Swastik Banik and Soutrik Banerjee]**: Frontend
 
 ---
 
