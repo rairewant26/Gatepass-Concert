@@ -12,7 +12,6 @@ import base64
 from datetime import datetime
 
 from common.config import (
-    ALLOWED_EMAIL_DOMAIN,
     PASS_TIERS,
     ROSTER_FILTERS,
     DEFAULT_PAGE_SIZE,
@@ -143,25 +142,11 @@ def validate_email(value):
 
     pattern = r"^[^\s@]+@[^\s@]+\.[^\s@]+$"
 
-    if not re.fullmatch(pattern, email):
+    if len(email) > 254 or not re.fullmatch(pattern, email):
         raise ApiError(
             400,
             "INVALID_EMAIL",
             "Please enter a valid email address."
-        )
-
-    return email
-
-    if (
-        len(email) > 254
-        or not re.fullmatch(pattern, email)
-        or not email.endswith(ALLOWED_EMAIL_DOMAIN)
-    ):
-
-        raise ApiError(
-            400,
-            "INVALID_EMAIL_DOMAIN",
-            "Enter a valid @kiit.ac.in email address."
         )
 
     return email

@@ -7,6 +7,7 @@ headers and a JSON-encoded body.
 """
 
 import json
+from botocore.exceptions import ClientError
 
 from decimal import Decimal
 from functools import wraps
@@ -139,21 +140,11 @@ def failure(
 
 def api_handler(function):
     """
-    Wrap an API Lambda handler with error handling.
-
-    Expected ApiError exceptions become controlled
-    HTTP responses.
-
-    Unexpected exceptions return HTTP 500 without
-    exposing sensitive internal information.
-
-    Returns:
-        Wrapped Lambda handler function.
+    Wrap Lambda handlers with standardized error handling.
     """
 
     @wraps(function)
     def wrapper(event, context):
-        """Execute the handler and catch errors."""
 
         try:
             return function(event, context)
@@ -167,10 +158,39 @@ def api_handler(function):
                 error.data
             )
 
-        except Exception as error:
+        except ClientError as error:
 
-            # Never print the complete event.
-            # It could contain JWT tokens or PINs.
+            request_id = getattr(
+                context,
+                "aws_request_id",
+                "unknown"
+            )
+
+            aws_error = error.response.get("Error", {})
+
+            print(
+                "AWS SERVICE ERROR:",
+                aws_error.get("Code", "Unknown"),
+                "| Operation:",
+                error.operation_name,
+                "| Request ID:",
+                request_id
+            )
+
+            # Temporary diagnostic logging for IAM errors.
+            if aws_error.get("Code") == "AccessDeniedException":
+                print(
+                    "ACCESS DENIED DETAILS:",
+                    aws_error.get("Message", "Unknown")
+                )
+
+            return failure(
+                500,
+                "INTERNAL_ERROR",
+                "An unexpected server error occurred."
+            )
+
+        except Exception as error:
 
             request_id = getattr(
                 context,

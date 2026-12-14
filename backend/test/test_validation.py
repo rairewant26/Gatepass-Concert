@@ -43,22 +43,16 @@ class TestValidation(unittest.TestCase):
         )
 
     def test_invalid_email(self):
-        """Reject non-KIIT email addresses."""
+        """Reject malformed email addresses."""
+        for email in ("studentgmail.com", "student@", "a@@example.com", "a b@example.com", "a" * 250 + "@example.com"):
+            with self.subTest(email=email), self.assertRaises(ApiError):
+                validate_email(email)
 
-        with self.assertRaises(ApiError):
-
-            validate_email(
-                "student@gmail.com"
-            )
-
-    def test_fake_email_domain(self):
-        """Reject domains impersonating KIIT."""
-
-        with self.assertRaises(ApiError):
-
-            validate_email(
-                "student@kiit.ac.in.fake.com"
-            )
+    def test_external_email_domains(self):
+        """Accept valid addresses regardless of domain."""
+        for email in ("student@gmail.com", "student@outlook.com", "student@kiit.ac.in.fake.com"):
+            with self.subTest(email=email):
+                self.assertEqual(validate_email(email), email)
 
     def test_valid_name(self):
         """Remove unnecessary surrounding whitespace."""

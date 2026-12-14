@@ -12,11 +12,11 @@ import boto3
 
 from common.config import (
     ADMIN_GROUP,
-    GUEST_GROUP,
-    ALLOWED_EMAIL_DOMAIN
+    GUEST_GROUP
 )
 
 from common.responses import ApiError
+from common.validation import validate_email
 
 
 def get_claims(event):
@@ -195,7 +195,7 @@ def get_verified_guest_email(event):
     attributes through Cognito GetUser.
 
     Returns:
-        Normalized verified KIIT email address.
+        Normalized verified email address.
 
     Raises:
         ApiError if the account is unauthorized
@@ -248,12 +248,4 @@ def get_verified_guest_email(event):
             "Verify your email before accessing your pass."
         )
 
-    if not email.endswith(ALLOWED_EMAIL_DOMAIN):
-
-        raise ApiError(
-            403,
-            "INVALID_EMAIL_DOMAIN",
-            "A verified KIIT email is required."
-        )
-
-    return email
+    return validate_email(email)

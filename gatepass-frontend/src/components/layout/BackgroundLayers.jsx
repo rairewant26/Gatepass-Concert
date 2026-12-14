@@ -1,12 +1,16 @@
 /**
  * GatePass 2FA — Cinematic background layers.
  *
- * Handles scroll progress, cursor lighting,
+ * Handles optimized scroll progress, cursor lighting,
  * floating gold particles, parallax photography
  * and theme-dependent background transitions.
  */
 
-import React from "react";
+import React, {
+  memo,
+  useRef,
+  useEffect,
+} from "react";
 
 import ConcertPhoto
   from "../common/ConcertPhoto.jsx";
@@ -14,12 +18,173 @@ import ConcertPhoto
 import {
   FLOATING_MOTES,
 } from "../../data/uiContent.js";
+/**
+ * Theme-adaptive scroll progress indicator.
+ *
+ * Uses native CSS scroll animation where supported,
+ * with an animation-frame fallback for older browsers.
+ */
+const ScrollProgress = memo(function ScrollProgress({
+  isDark,
+}) {
+  const progressRef = useRef(null);
 
+  useEffect(() => {
+    const bar = progressRef.current;
+
+    if (!bar) return;
+
+    // Prefer browser-driven scroll animations.
+    const supportsScrollTimeline =
+      typeof CSS !== "undefined" &&
+      CSS.supports("animation-timeline: scroll(root block)");
+
+    if (supportsScrollTimeline) {
+      bar.style.animation =
+        "gatepassScrollProgress 1ms linear both";
+
+      bar.style.animationTimeline =
+        "scroll(root block)";
+
+      return () => {
+        bar.style.animation = "";
+        bar.style.animationTimeline = "";
+      };
+    }
+
+    // Fallback for browsers without scroll timelines.
+    let frame = null;
+    let maximum = 1;
+
+    function updateProgress() {
+      frame = null;
+
+      const progress = Math.max(
+        0,
+        Math.min(1, window.scrollY / maximum)
+      );
+
+      bar.style.transform = `scaleX(${progress})`;
+    }
+
+    function scheduleUpdate() {
+      if (frame !== null) return;
+
+      frame = requestAnimationFrame(updateProgress);
+    }
+
+    function measurePage() {
+      maximum = Math.max(
+        1,
+        document.documentElement.scrollHeight -
+          window.innerHeight
+      );
+
+      scheduleUpdate();
+    }
+
+    measurePage();
+    updateProgress();
+
+    window.addEventListener(
+      "scroll",
+      scheduleUpdate,
+      { passive: true }
+    );
+
+    window.addEventListener(
+      "resize",
+      measurePage
+    );
+
+    let observer = null;
+
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(measurePage);
+      observer.observe(document.body);
+    }
+
+    return () => {
+      window.removeEventListener(
+        "scroll",
+        scheduleUpdate
+      );
+
+      window.removeEventListener(
+        "resize",
+        measurePage
+      );
+
+      observer?.disconnect();
+
+      if (frame !== null) {
+        cancelAnimationFrame(frame);
+      }
+    };
+  }, []);
+
+  return (
+    <>
+      <style>{`
+        @keyframes gatepassScrollProgress {
+          from {
+            transform: scaleX(0);
+          }
+          to {
+            transform: scaleX(1);
+          }
+        }
+      `}</style>
+
+      <div
+        aria-hidden="true"
+        className={`
+          fixed top-0 left-0 right-0
+          h-[3px] z-[90]
+          pointer-events-none
+
+          ${
+            isDark
+              ? "bg-[#101010]"
+              : "bg-[#D8CDB8]"
+          }
+        `}
+      >
+        <div
+          ref={progressRef}
+          style={{
+            transform: "scaleX(0)",
+            transformOrigin: "left center",
+            willChange: "transform",
+          }}
+          className={`
+            w-full h-full
+            bg-gradient-to-r
+
+            ${
+              isDark
+                ? `
+                  from-[#8C7130]
+                  via-[#D4AF37]
+                  to-[#FFE9A3]
+                `
+                : `
+                  from-[#000000]
+                  via-[#000000]
+                  to-[#000000]
+                `
+            }
+          `}
+        />
+      </div>
+    </>
+  );
+});
 /**
  * Render decorative background effects.
  *
- * Animation values are supplied by
- * the useScrollAndPointer hook.
+ * Existing cinematic animation values are supplied
+ * by the useScrollAndPointer hook.
  */
 export function BackgroundLayers({
   isDark,
@@ -38,40 +203,11 @@ export function BackgroundLayers({
   return (
     <>
       {/* ==============================
-          GOLD SCROLL PROGRESS INDICATOR
+          OPTIMIZED GOLD SCROLL PROGRESS
           ============================== */}
 
-      <div
-        aria-hidden="true"
-        className={`
-          fixed top-0 left-0 right-0
-          h-[2px] z-50
-          pointer-events-none
-          ${
-            isDark
-              ? "bg-[#101010]"
-              : "bg-[#E5DCCB]"
-          }
-        `}
-      >
-        <div
-          style={{
-            width: `${Math.max(
-              2,
-              scrollRatio * 100
-            )}%`,
-          }}
-          className="
-            h-full
-            bg-gradient-to-r
-            from-[#8C7130]
-            via-[#D4AF37]
-            to-[#F2D88A]
-            transition-[width]
-            duration-100
-          "
-        />
-      </div>
+      <ScrollProgress isDark={isDark} />
+
 
       {/* ==============================
           CURSOR-FOLLOWING GOLD SPOTLIGHT
@@ -101,6 +237,7 @@ export function BackgroundLayers({
         />
       )}
 
+
       {/* ==============================
           SUBTLE FILM GRAIN
           ============================== */}
@@ -128,6 +265,7 @@ export function BackgroundLayers({
           z-10 opacity-[0.45]
         "
       />
+
 
       {/* ==============================
           FLOATING GOLD PARTICLES
@@ -167,6 +305,7 @@ export function BackgroundLayers({
           />
         ))}
       </div>
+
 
       {/* ==============================
           CINEMATIC BACKGROUND CONTAINER
@@ -231,6 +370,7 @@ export function BackgroundLayers({
           />
         </div>
 
+
         {/* Layer 2 — Full Moon Stage */}
 
         <div
@@ -271,6 +411,7 @@ export function BackgroundLayers({
           />
         </div>
 
+
         {/* Layer 3 — Crimson Ritual */}
 
         <div
@@ -305,6 +446,7 @@ export function BackgroundLayers({
           />
         </div>
 
+
         {/* ==============================
             THEME-ADAPTIVE VIGNETTE
             ============================== */}
@@ -331,6 +473,7 @@ export function BackgroundLayers({
           }}
           className="absolute inset-0"
         />
+
 
         {/* Vertical gradient improves readability. */}
 

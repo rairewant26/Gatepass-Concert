@@ -61,7 +61,7 @@ function requireAuthConfiguration() {
 }
 
 // Normalize and validate a university email address.
-function normalizeEmail(email) {
+export function normalizeEmail(email) {
   const normalized = String(email ?? "")
     .trim()
     .toLowerCase();
@@ -74,7 +74,6 @@ function normalizeEmail(email) {
 
   return normalized;
 }
-
 // Register a new guest account.
 export async function registerGuest(email, password) {
   requireAuthConfiguration();

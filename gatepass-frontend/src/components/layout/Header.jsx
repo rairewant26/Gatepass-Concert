@@ -1,9 +1,9 @@
 /**
  * GatePass 2FA — Floating navigation header.
  *
- * Provides persistent rounded navigation, spring-based
- * scroll movement, responsive section links, themes,
- * photograph uploads and account controls.
+ * Provides persistent rounded navigation, stationary
+ * positioning, responsive section links, themes,
+ * and account controls.
  */
 
 import React, {
@@ -14,7 +14,7 @@ import React, {
 } from "react";
 
 import {
-  Upload,
+ 
   Sun,
   Moon,
   User,
@@ -38,18 +38,6 @@ const SECTION_IDS = NAV_SECTIONS.map(
 
 // Event used to synchronize navigation measurements.
 const HEADER_RESIZE_EVENT = "gatepass:header-resized";
-
-// Spring animation settings.
-const MAX_LAG = 8;
-const SPRING_STIFFNESS = 0.065;
-const SPRING_DAMPING = 0.72;
-
-/**
- * Restrict a number to a specified range.
- */
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
-}
 
 /**
  * Detect the user's reduced-motion preference.
@@ -113,318 +101,36 @@ function scrollToSection(sectionId) {
 }
 
 /**
- * Manage header condensation and spring movement.
+ * Keep the header stationary while scrolling.
  *
- * Animation frames update the DOM directly,
- * avoiding unnecessary React re-renders.
+ * Measures the header height to maintain correct
+ * navigation offsets without spring animations.
  */
 function useFloatingHeader(
   shellRef,
   panelRef,
   reducedMotion
 ) {
-  const [isCondensed, setIsCondensed] = useState(false);
-
-  const condensedRef = useRef(false);
-
-  /**
-   * Condense the header after passing the hero section.
-   */
-  useEffect(() => {
-    let frame = null;
-
-    const hero = document.getElementById("hero");
-
-    function updateCondensation() {
-      frame = null;
-
-      const shell = shellRef.current;
-
-      if (!shell) return;
-
-      const headerBottom =
-        shell.getBoundingClientRect().bottom;
-
-      const heroBottom =
-        hero?.getBoundingClientRect().bottom;
-
-      let nextCondensed = condensedRef.current;
-
-      if (window.scrollY <= 8) {
-        nextCondensed = false;
-      } else if (typeof heroBottom === "number") {
-        if (
-          !condensedRef.current &&
-          heroBottom <= headerBottom
-        ) {
-          nextCondensed = true;
-        } else if (
-          condensedRef.current &&
-          heroBottom > headerBottom + 32
-        ) {
-          nextCondensed = false;
-        }
-      } else {
-        nextCondensed =
-          window.scrollY > window.innerHeight;
-      }
-
-      if (nextCondensed !== condensedRef.current) {
-        condensedRef.current = nextCondensed;
-        setIsCondensed(nextCondensed);
-      }
-    }
-
-    function scheduleUpdate() {
-      if (frame !== null) return;
-
-      frame = requestAnimationFrame(updateCondensation);
-    }
-
-    updateCondensation();
-
-    window.addEventListener(
-      "scroll",
-      scheduleUpdate,
-      { passive: true }
-    );
-
-    window.addEventListener("resize", scheduleUpdate);
-
-    let observer = null;
-
-    if (
-      hero &&
-      typeof ResizeObserver !== "undefined"
-    ) {
-      observer = new ResizeObserver(scheduleUpdate);
-      observer.observe(hero);
-    }
-
-    return () => {
-      window.removeEventListener(
-        "scroll",
-        scheduleUpdate
-      );
-
-      window.removeEventListener(
-        "resize",
-        scheduleUpdate
-      );
-
-      observer?.disconnect();
-
-      if (frame !== null) {
-        cancelAnimationFrame(frame);
-      }
-    };
-  }, [shellRef]);
-
-  /**
-   * Apply damped spring movement to the floating panel.
-   */
-  useEffect(() => {
-    const panel = panelRef.current;
-
-    if (!panel) return;
-
-    panel.style.transform = "translate3d(0, 0, 0)";
-
-    if (reducedMotion) return;
-
-    let frame = null;
-    let position = 0;
-    let velocity = 0;
-
-    let lastScrollY = window.scrollY;
-    let lastScrollTime = performance.now();
-    let lastFrameTime = 0;
-
-    // Apply GPU-friendly vertical movement.
-    function applyTransform() {
-      panel.style.transform =
-        `translate3d(0, ${position.toFixed(3)}px, 0)`;
-    }
-
-    // Calculate spring movement for each animation frame.
-    function animate(timestamp) {
-      const deltaTime = lastFrameTime
-        ? clamp(
-            (timestamp - lastFrameTime) / 16.67,
-            0.25,
-            2
-          )
-        : 1;
-
-      lastFrameTime = timestamp;
-
-      const force = -position * SPRING_STIFFNESS;
-
-      velocity += force * deltaTime;
-
-      velocity *= Math.pow(
-        SPRING_DAMPING,
-        deltaTime
-      );
-
-      position += velocity * deltaTime;
-
-      position = clamp(
-        position,
-        -MAX_LAG,
-        MAX_LAG
-      );
-
-      // Stop the animation once the spring settles.
-      if (
-        Math.abs(position) < 0.08 &&
-        Math.abs(velocity) < 0.08
-      ) {
-        position = 0;
-        velocity = 0;
-
-        applyTransform();
-
-        frame = null;
-        lastFrameTime = 0;
-
-        return;
-      }
-
-      applyTransform();
-
-      frame = requestAnimationFrame(animate);
-    }
-
-    // Convert scrolling speed into a spring impulse.
-    function handleScroll() {
-      const currentY = window.scrollY;
-      const currentTime = performance.now();
-
-      const elapsed = Math.max(
-        8,
-        currentTime - lastScrollTime
-      );
-
-      const distance = currentY - lastScrollY;
-
-      lastScrollY = currentY;
-      lastScrollTime = currentTime;
-
-      // Keep the expanded header stable.
-      if (!condensedRef.current) {
-        position = 0;
-        velocity = 0;
-
-        if (frame !== null) {
-          cancelAnimationFrame(frame);
-          frame = null;
-        }
-
-        lastFrameTime = 0;
-
-        applyTransform();
-
-        return;
-      }
-
-      const scrollVelocity = distance / elapsed;
-
-      const impulse = clamp(
-        -scrollVelocity * 1.8,
-        -2.5,
-        2.5
-      );
-
-      velocity = clamp(
-        velocity + impulse,
-        -4,
-        4
-      );
-
-      if (frame === null) {
-        frame = requestAnimationFrame(animate);
-      }
-    }
-
-    // Reset animation when the browser tab becomes hidden.
-    function handleVisibilityChange() {
-      if (!document.hidden) {
-        lastScrollY = window.scrollY;
-        lastScrollTime = performance.now();
-        return;
-      }
-
-      if (frame !== null) {
-        cancelAnimationFrame(frame);
-        frame = null;
-      }
-
-      position = 0;
-      velocity = 0;
-      lastFrameTime = 0;
-
-      applyTransform();
-    }
-
-    window.addEventListener(
-      "scroll",
-      handleScroll,
-      { passive: true }
-    );
-
-    document.addEventListener(
-      "visibilitychange",
-      handleVisibilityChange
-    );
-
-    return () => {
-      window.removeEventListener(
-        "scroll",
-        handleScroll
-      );
-
-      document.removeEventListener(
-        "visibilitychange",
-        handleVisibilityChange
-      );
-
-      if (frame !== null) {
-        cancelAnimationFrame(frame);
-      }
-
-      panel.style.transform =
-        "translate3d(0, 0, 0)";
-    };
-  }, [panelRef, reducedMotion]);
-
-  /**
-   * Measure header height and update section offsets.
-   */
   useLayoutEffect(() => {
     const shell = shellRef.current;
     const panel = panelRef.current;
-
     const app = document.getElementById("gatepass-app");
 
     if (!shell || !panel || !app) return;
 
-    function updateOffset() {
-      const shellHeight =
-        shell.getBoundingClientRect().height;
+    // Prevent any spring movement.
+    panel.style.transform = "none";
 
-      const offset = Math.ceil(
-        shellHeight + MAX_LAG + 12
-      );
+    // Maintain correct section navigation offsets.
+    function updateOffset() {
+      const height =
+        shell.getBoundingClientRect().height;
 
       app.style.setProperty(
         "--gatepass-header-offset",
-        `${offset}px`
+        `${Math.ceil(height + 12)}px`
       );
-    }
 
-    function handleTransitionEnd() {
-      updateOffset();
       notifyHeaderResize();
     }
 
@@ -439,27 +145,14 @@ function useFloatingHeader(
       observer.observe(panel);
     }
 
-    window.addEventListener(
-      "resize",
-      handleTransitionEnd
-    );
-
-    panel.addEventListener(
-      "transitionend",
-      handleTransitionEnd
-    );
+    window.addEventListener("resize", updateOffset);
 
     return () => {
       observer?.disconnect();
 
       window.removeEventListener(
         "resize",
-        handleTransitionEnd
-      );
-
-      panel.removeEventListener(
-        "transitionend",
-        handleTransitionEnd
+        updateOffset
       );
 
       app.style.removeProperty(
@@ -468,26 +161,8 @@ function useFloatingHeader(
     };
   }, [shellRef, panelRef]);
 
-  /**
-   * Synchronize the sliding highlight after resizing.
-   */
-  useEffect(() => {
-    if (reducedMotion) {
-      notifyHeaderResize();
-      return;
-    }
-
-    const timer = window.setTimeout(
-      notifyHeaderResize,
-      340
-    );
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [isCondensed, reducedMotion]);
-
-  return isCondensed;
+  // Permanently maintain the compact header layout.
+  return true;
 }
 
 /**
@@ -496,9 +171,6 @@ function useFloatingHeader(
 export function Header({
   isDark,
   setTheme,
-  photoInputRef,
-  handlePhotoUpload,
-  resolvedPhotos = {},
   setAdminDrawerOpen,
   user,
   isAdmin,
@@ -519,10 +191,6 @@ export function Header({
     panelRef,
     reducedMotion
   );
-
-  // Count loaded concert photographs.
-  const photoCount =
-    Object.keys(resolvedPhotos).length;
 
   // Generate the authenticated user's avatar initial.
   const avatarInitial = (
@@ -559,11 +227,6 @@ export function Header({
     } else {
       onLogin();
     }
-  }
-
-  // Open the hidden photograph picker.
-  function openPhotoPicker() {
-    photoInputRef.current?.click();
   }
 
   // Return to the hero section.
@@ -754,51 +417,6 @@ export function Header({
                 shrink-0
               "
             >
-              {/* Hidden photograph input. */}
-              <input
-                ref={photoInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                multiple
-                onChange={handlePhotoUpload}
-                className="hidden"
-              />
-
-              {/* Photograph upload button. */}
-              <button
-                type="button"
-                onClick={openPhotoPicker}
-                aria-label="Upload concert photographs"
-                title={
-                  photoCount > 0
-                    ? `Upload concert photographs (${photoCount}/8 loaded)`
-                    : "Upload concert photographs"
-                }
-                className={`
-                  w-8 h-8 rounded-full border
-
-                  inline-flex items-center
-                  justify-center shrink-0
-
-                  transition
-
-                  ${
-                    photoCount > 0
-                      ? "border-[#D4AF37] bg-[#D4AF37]/15 text-[#D4AF37]"
-                      : isDark
-                        ? "border-[#8C7130]/45 bg-[#101010]/90 text-[#F5F1E8]/80 hover:border-[#D4AF37]"
-                        : "border-[#8C7130]/50 bg-[#F1E9D8] text-[#14110E] hover:border-[#9E7B1E]"
-                  }
-                `}
-              >
-                <Upload
-                  className="
-                    w-3.5 h-3.5
-                    text-[#D4AF37]
-                  "
-                />
-              </button>
-
               {/* Theme switching button. */}
               <button
                 type="button"

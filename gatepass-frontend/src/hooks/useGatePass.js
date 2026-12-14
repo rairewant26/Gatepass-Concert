@@ -787,6 +787,10 @@ export function useGatePass({
           issueForm.email
         );
 
+        console.log("normalizeEmail:", typeof auth.normalizeEmail);
+        console.log("isValidTier:", typeof isValidTier);
+        console.log("issuePass:", typeof api.issuePass);
+
         if (!isValidTier(issueForm.tier)) {
           throw new Error("Invalid pass tier.");
         }

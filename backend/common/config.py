@@ -40,11 +40,6 @@ PIN_KMS_KEY_ID = os.getenv("PIN_KMS_KEY_ID", "")
 USER_POOL_ID = os.getenv("USER_POOL_ID", "")
 
 
-# Registration restrictions.
-
-ALLOWED_EMAIL_DOMAIN = "@kiit.ac.in"
-
-
 # All available concert pass tiers.
 # Change this tuple if the organizer adds another tier.
 

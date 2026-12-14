@@ -1,8 +1,7 @@
 """
 Cognito Pre-Sign-up Lambda trigger.
 
-Restricts account registration to valid
-@kiit.ac.in email addresses.
+Permits registration with valid email addresses from any domain.
 
 This function does not automatically verify
 the user's email address.
@@ -52,6 +51,5 @@ def lambda_handler(event, context):
     except ApiError:
 
         raise ValueError(
-            "Registration is restricted to valid "
-            "@kiit.ac.in email addresses."
+            "Please enter a valid email address."
         ) from None
