@@ -1,75 +1,44 @@
 /**
- * GatePass 2FA — Interactive hanging concert credential.
+ * GatePass 2FA — Interactive hanging credential.
  *
- * Connects the pendulum physics hook to the lanyard,
- * metallic clasp and double-sided digital pass.
+ * Features:
+ * - Direction-correct pendulum motion
+ * - Elastic lanyard
+ * - Metallic buckle
+ * - Double-sided 3D credential
+ * - Click-to-flip interaction
  */
 
 import React from "react";
 
-import usePendulum
-  from "../../hooks/usePendulum.js";
+import usePendulum from "../../hooks/usePendulum.js";
 
-import PassCardFront
-  from "./PassCardFront.jsx";
+import PassCardFront from "./PassCardFront.jsx";
+import PassCardBack from "./PassCardBack.jsx";
 
-import PassCardBack
-  from "./PassCardBack.jsx";
-
-/**
- * Render the complete interactive lanyard assembly.
- */
 export function HangingPass({
   pass,
   seconds,
   isTouchDevice = false,
 }) {
-  // Retrieve animation state and pointer handlers.
   const {
     cardRef,
     pivotRef,
     cardTilt,
     cardFlipped,
-    setCardFlipped,
     pendulumState,
     currentSlingLength,
-    suppressClickRef,
     handleSlingPointerDown,
     handleCardPointerMove,
     handleCardPointerLeave,
+    handleCardClick,
+    handleCardKeyDown,
   } = usePendulum(isTouchDevice);
 
-  /**
-   * Flip the credential unless the user was dragging it.
-   */
-  function handleCardClick() {
-    if (!suppressClickRef.current) {
-      setCardFlipped((previous) => !previous);
-    }
-  }
-
-  /**
-   * Support keyboard-based credential flipping.
-   */
-  function handleCardKeyDown(event) {
-    if (
-      event.key === "Enter" ||
-      event.key === " "
-    ) {
-      event.preventDefault();
-
-      setCardFlipped((previous) => !previous);
-    }
-  }
-
   return (
-    <div
-      className="
-        lg:col-span-7
-        flex flex-col items-center
-      "
-    >
-      {/* Complete hanging credential container */}
+    <div className="lg:col-span-7 flex flex-col items-center">
+
+      {/* Complete hanging credential */}
       <div
         ref={pivotRef}
         className="
@@ -81,10 +50,7 @@ export function HangingPass({
         "
       >
 
-        {/* ==============================
-            BRUSHED GOLD ANCHOR MOUNT
-            ============================== */}
-
+        {/* GOLD ANCHOR MOUNT */}
         <div
           aria-hidden="true"
           className="
@@ -114,15 +80,10 @@ export function HangingPass({
           />
         </div>
 
-        {/* ==============================
-            FREE-SWINGING PENDULUM
-            ============================== */}
-
+        {/* FREE-SWINGING PENDULUM */}
         <div
           style={{
-            transform:
-              `rotate(${pendulumState.angle}deg)`,
-
+            transform: `rotate(${pendulumState.angle}deg)`,
             transformOrigin: "50% 0px",
           }}
           className="
@@ -132,15 +93,11 @@ export function HangingPass({
           "
         >
 
-          {/* ==============================
-              BLACK AND GOLD LANYARD STRAP
-              ============================== */}
-
+          {/* BLACK AND GOLD LANYARD */}
           <div
             onPointerDown={handleSlingPointerDown}
             style={{
               height: `${currentSlingLength}px`,
-
               touchAction: "none",
             }}
             className="
@@ -169,7 +126,6 @@ export function HangingPass({
               "
             />
 
-            {/* Lanyard branding */}
             <span
               className="
                 relative z-10
@@ -178,6 +134,7 @@ export function HangingPass({
                 text-[#F2D88A]
                 bg-[#070707]
                 py-1 rotate-90
+                pointer-events-none
               "
             >
               XO
@@ -191,6 +148,7 @@ export function HangingPass({
                 text-[#D4AF37]
                 bg-[#070707]
                 py-1 rotate-90
+                pointer-events-none
               "
             >
               WEEKND
@@ -204,16 +162,14 @@ export function HangingPass({
                 text-[#F2D88A]
                 bg-[#070707]
                 py-1 rotate-90
+                pointer-events-none
               "
             >
               {pass.tier}
             </span>
           </div>
 
-          {/* ==============================
-              METALLIC BUCKLE AND CLASP
-              ============================== */}
-
+          {/* METALLIC BUCKLE AND CLASP */}
           <div
             aria-hidden="true"
             className="
@@ -254,10 +210,7 @@ export function HangingPass({
             </div>
           </div>
 
-          {/* ==============================
-              INTERACTIVE DIGITAL ID CARD
-              ============================== */}
-
+          {/* INTERACTIVE DIGITAL ID */}
           <div
             ref={cardRef}
             onPointerDown={handleSlingPointerDown}
@@ -265,6 +218,7 @@ export function HangingPass({
             onPointerLeave={handleCardPointerLeave}
             onClick={handleCardClick}
             onKeyDown={handleCardKeyDown}
+            onDragStart={(event) => event.preventDefault()}
             role="button"
             tabIndex={0}
             aria-pressed={cardFlipped}
@@ -287,61 +241,90 @@ export function HangingPass({
             "
             style={{
               perspective: "1200px",
-
+              WebkitPerspective: "1200px",
               touchAction: "none",
-
-              transform:
-                `rotate(${pendulumState.angle * 0.18}deg)`,
-
               transformOrigin: "top center",
             }}
           >
 
-            {/* Double-sided 3D card container */}
+            {/* HOVER TILT LAYER */}
             <div
-              style={{
-                transform: `
-                  rotateX(${cardTilt.rotateX}deg)
-                  rotateY(${
-                    (
-                      cardFlipped
-                        ? -cardTilt.rotateY
-                        : cardTilt.rotateY
-                    ) +
-                    (cardFlipped ? 180 : 0)
-                  }deg)
-                `,
-
-                transformStyle: "preserve-3d",
-              }}
               className="
                 relative w-full h-full
                 transition-transform
-                duration-500 ease-out
+                duration-150 ease-out
                 motion-reduce:transition-none
               "
+              style={{
+                transform: `
+                  rotateX(${cardTilt.rotateX}deg)
+                  rotateY(${cardTilt.rotateY}deg)
+                `,
+                transformStyle: "preserve-3d",
+                WebkitTransformStyle: "preserve-3d",
+              }}
             >
 
-              {/* Front face — QR and attendee details */}
-              <PassCardFront
-                pass={pass}
-                cardTilt={cardTilt}
-                flipped={cardFlipped}
-              />
+              {/* INDEPENDENT 180-DEGREE FLIP LAYER */}
+              <div
+                className="
+                  relative w-full h-full
+                  transition-transform
+                  duration-700
+                  motion-reduce:transition-none
+                "
+                style={{
+                  transform: `
+                    rotateY(${cardFlipped ? 180 : 0}deg)
+                  `,
+                  transformStyle: "preserve-3d",
+                  WebkitTransformStyle: "preserve-3d",
+                  transitionTimingFunction:
+                    "cubic-bezier(0.22, 1, 0.36, 1)",
+                }}
+              >
 
-              {/* Back face — Private guest PIN */}
-              <PassCardBack
-                pass={pass}
-                seconds={seconds}
-                flipped={cardFlipped}
-              />
+                {/* FRONT FACE */}
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    transformStyle: "preserve-3d",
+                    pointerEvents: cardFlipped
+                      ? "none"
+                      : "auto",
+                  }}
+                >
+                  <PassCardFront
+                    pass={pass}
+                    cardTilt={cardTilt}
+                    flipped={cardFlipped}
+                  />
+                </div>
 
+                {/* BACK FACE */}
+                <div
+                  className="absolute inset-0"
+                  style={{
+                    transformStyle: "preserve-3d",
+                    pointerEvents: cardFlipped
+                      ? "auto"
+                      : "none",
+                  }}
+                >
+                  <PassCardBack
+                    pass={pass}
+                    seconds={seconds}
+                    flipped={cardFlipped}
+                  />
+                </div>
+
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Interaction instructions */}
+      {/* INTERACTION INSTRUCTIONS */}
       <span
         className="
           mt-4 font-mono text-[10px]
