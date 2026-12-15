@@ -199,6 +199,7 @@ export function BackgroundLayers({
   midSectionBlend = 0,
   deepSectionBlend = 0,
   bgScale = 1,
+  reducedMotion = false,
 }) {
   return (
     <>
@@ -213,7 +214,7 @@ export function BackgroundLayers({
           CURSOR-FOLLOWING GOLD SPOTLIGHT
           ============================== */}
 
-      {!isTouchDevice && (
+      {!isTouchDevice && !reducedMotion && (
         <div
           aria-hidden="true"
           style={{
@@ -329,15 +330,7 @@ export function BackgroundLayers({
 
         <div
           style={{
-            opacity: isDark
-              ? Math.max(
-                  0.24,
-                  0.56 - midSectionBlend * 0.26
-                )
-              : Math.max(
-                  0.12,
-                  0.24 - midSectionBlend * 0.12
-                ),
+            opacity: (isDark ? 0.56 : 0.24) * (1 - midSectionBlend),
 
             transform: `
               scale3d(
@@ -356,8 +349,9 @@ export function BackgroundLayers({
           }}
           className="
             absolute inset-0
-            will-change-transform
-            transition-opacity duration-500
+            will-change-[transform,opacity]
+            transition-opacity duration-[180ms] ease-linear
+            motion-reduce:transition-none
           "
         >
           <ConcertPhoto
@@ -378,12 +372,12 @@ export function BackgroundLayers({
             opacity:
               midSectionBlend *
               (isDark ? 0.36 : 0.16) *
-              (1 - deepSectionBlend * 0.45),
+              (1 - deepSectionBlend),
 
             transform: `
               scale3d(
-                ${1.02 + scrollRatio * 0.08},
-                ${1.02 + scrollRatio * 0.08},
+                ${1.02 + (reducedMotion ? 0 : scrollRatio * 0.08)},
+                ${1.02 + (reducedMotion ? 0 : scrollRatio * 0.08)},
                 1
               )
               translate3d(
@@ -397,8 +391,9 @@ export function BackgroundLayers({
           }}
           className="
             absolute inset-0
-            will-change-transform
-            transition-opacity duration-500
+            will-change-[transform,opacity]
+            transition-opacity duration-[180ms] ease-linear
+            motion-reduce:transition-none
           "
         >
           <ConcertPhoto
@@ -422,8 +417,8 @@ export function BackgroundLayers({
 
             transform: `
               scale3d(
-                ${1.04 + scrollRatio * 0.06},
-                ${1.04 + scrollRatio * 0.06},
+                ${1.04 + (reducedMotion ? 0 : scrollRatio * 0.06)},
+                ${1.04 + (reducedMotion ? 0 : scrollRatio * 0.06)},
                 1
               )
             `,
@@ -432,8 +427,9 @@ export function BackgroundLayers({
           }}
           className="
             absolute inset-0
-            will-change-transform
-            transition-opacity duration-500
+            will-change-[transform,opacity]
+            transition-opacity duration-[180ms] ease-linear
+            motion-reduce:transition-none
           "
         >
           <ConcertPhoto

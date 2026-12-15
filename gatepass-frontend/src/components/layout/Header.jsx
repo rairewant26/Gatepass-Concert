@@ -204,11 +204,9 @@ export function Header({
 
   const accountLabel = authLoading
     ? "Loading account"
-    : isAdmin
-      ? `Gate Admin (${user?.email || "Account"})`
-      : user
-        ? `My Pass (${user?.email || "Account"})`
-        : "Sign in";
+    : user
+      ? `My Pass (${user?.email || "Account"})`
+      : "Sign in";
 
   // Switch between dark and light themes.
   function toggleTheme() {
@@ -219,9 +217,7 @@ export function Header({
 
   // Open the appropriate account interface.
   function handleAccountClick() {
-    if (isAdmin) {
-      setAdminDrawerOpen(true);
-    } else if (user) {
+    if (user) {
       selectSection("digital-pass");
       scrollToSection("digital-pass");
     } else {
@@ -571,6 +567,32 @@ export function Header({
           </div>
         </div>
       </div>
+
+      {/* Separate administrator-only pill below the navigation. */}
+      {user && isAdmin && (
+        <div className="flex justify-end px-2 sm:px-24 pb-2">
+          <button
+            type="button"
+            disabled={authLoading}
+            onClick={() => setAdminDrawerOpen(true)}
+            aria-label="Open Gate Operations"
+            className={`
+              pointer-events-auto inline-flex items-center justify-center
+              min-h-10 px-4 sm:px-6 rounded-full border border-[#D4AF37]/70
+              text-xs font-semibold tracking-wider whitespace-nowrap
+              backdrop-blur-xl shadow-md transition-colors
+              focus-visible:outline focus-visible:outline-2
+              focus-visible:outline-offset-2 focus-visible:outline-[#D4AF37]
+              disabled:opacity-50 disabled:cursor-not-allowed
+              ${isDark
+                ? "bg-[#101010]/90 text-[#F2D88A] hover:bg-[#292313]"
+                : "bg-[#FAF6EE]/95 text-[#705719] hover:bg-[#F1E9D8]"}
+            `}
+          >
+            Gate Operations
+          </button>
+        </div>
+      )}
     </header>
   );
 }

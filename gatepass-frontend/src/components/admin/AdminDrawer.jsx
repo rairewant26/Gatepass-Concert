@@ -326,7 +326,7 @@ function IssuePassForm({ gatePass }) {
                 event.target.value
               )
             }
-            placeholder="student@kiit.ac.in"
+            placeholder="name@example.com"
             className={INPUT_CLASS}
           />
 

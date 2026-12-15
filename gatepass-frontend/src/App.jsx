@@ -532,7 +532,7 @@ function AuthDialog({
                 onChange={(event) =>
                   setEmail(event.target.value)
                 }
-                placeholder="student@kiit.ac.in"
+                placeholder="name@example.com"
                 className={INPUT_CLASS}
               />
             </label>

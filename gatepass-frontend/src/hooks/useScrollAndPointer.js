@@ -1,80 +1,99 @@
 /**
  * Tracks scrolling and pointer movement.
  *
- * Used by cinematic backgrounds, parallax,
- * spotlight effects and hero photography.
+ * Handles cinematic background crossfades,
+ * parallax, spotlight effects and reduced motion.
  */
 
-import {
-  useState,
-  useEffect,
-} from "react";
+import { useState, useEffect } from "react";
 
 // Restrict a value to a specified range.
 function clamp(value, min, max) {
-  return Math.max(
-    min,
-    Math.min(max, value)
-  );
+  return Math.max(min, Math.min(max, value));
+}
+
+// Smooth acceleration and deceleration of fades.
+function smoothstep(value) {
+  const t = clamp(value, 0, 1);
+  return t * t * (3 - 2 * t);
 }
 
 export function useScrollAndPointer() {
-  const [scrollY, setScrollY] =
-    useState(0);
+  const [scrollY, setScrollY] = useState(0);
 
-  const [scrollRatio, setScrollRatio] =
-    useState(0);
+  const [scrollRatio, setScrollRatio] = useState(0);
 
-  const [pointer, setPointer] =
-    useState({
-      x: 0,
-      y: 0,
-      normX: 0,
-      normY: 0,
-    });
+  const [pointer, setPointer] = useState({
+    x: 0,
+    y: 0,
+    normX: 0,
+    normY: 0,
+  });
 
   const [isTouchDevice, setIsTouchDevice] =
     useState(false);
 
+  const [reducedMotion, setReducedMotion] =
+    useState(false);
+
   /**
-   * Detect devices with touch-oriented input.
+   * Detect touch devices and reduced-motion preferences.
    */
   useEffect(() => {
-    const query = window.matchMedia(
+    const touch = window.matchMedia(
       "(pointer: coarse)"
     );
 
-    function updateDevice() {
-      setIsTouchDevice(query.matches);
+    const motion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    );
+
+    function updatePreferences() {
+      setIsTouchDevice(touch.matches);
+      setReducedMotion(motion.matches);
     }
 
-    updateDevice();
+    updatePreferences();
 
-    query.addEventListener(
+    touch.addEventListener(
       "change",
-      updateDevice
+      updatePreferences
+    );
+
+    motion.addEventListener(
+      "change",
+      updatePreferences
     );
 
     return () => {
-      query.removeEventListener(
+      touch.removeEventListener(
         "change",
-        updateDevice
+        updatePreferences
+      );
+
+      motion.removeEventListener(
+        "change",
+        updatePreferences
       );
     };
   }, []);
 
   /**
-   * Track scrolling with animation-frame throttling.
+   * Track scrolling using animation-frame throttling.
    */
   useEffect(() => {
     let frame = null;
 
     function updateScroll() {
-      const position = window.scrollY;
+      frame = null;
+
+      const position = Math.max(
+        0,
+        window.scrollY
+      );
 
       const maximum = Math.max(
         1,
-
         document.documentElement.scrollHeight -
           window.innerHeight
       );
@@ -84,16 +103,12 @@ export function useScrollAndPointer() {
       setScrollRatio(
         clamp(position / maximum, 0, 1)
       );
-
-      frame = null;
     }
 
     function handleScroll() {
-      if (frame !== null) return;
-
-      frame = requestAnimationFrame(
-        updateScroll
-      );
+      if (frame === null) {
+        frame = requestAnimationFrame(updateScroll);
+      }
     }
 
     updateScroll();
@@ -109,6 +124,14 @@ export function useScrollAndPointer() {
       handleScroll
     );
 
+    // Recalculate when the page height changes.
+    const observer =
+      typeof ResizeObserver !== "undefined"
+        ? new ResizeObserver(handleScroll)
+        : null;
+
+    observer?.observe(document.body);
+
     return () => {
       window.removeEventListener(
         "scroll",
@@ -120,6 +143,8 @@ export function useScrollAndPointer() {
         handleScroll
       );
 
+      observer?.disconnect();
+
       if (frame !== null) {
         cancelAnimationFrame(frame);
       }
@@ -130,15 +155,16 @@ export function useScrollAndPointer() {
    * Track pointer coordinates for desktop animations.
    */
   useEffect(() => {
-    if (isTouchDevice) return;
+    if (isTouchDevice || reducedMotion) return;
 
     let frame = null;
 
     let latestX = window.innerWidth / 2;
-
     let latestY = window.innerHeight / 2;
 
     function updatePointer() {
+      frame = null;
+
       const width = Math.max(
         1,
         window.innerWidth
@@ -151,7 +177,6 @@ export function useScrollAndPointer() {
 
       setPointer({
         x: latestX,
-
         y: latestY,
 
         normX:
@@ -160,13 +185,10 @@ export function useScrollAndPointer() {
         normY:
           (latestY / height - 0.5) * 2,
       });
-
-      frame = null;
     }
 
     function handlePointer(event) {
       latestX = event.clientX;
-
       latestY = event.clientY;
 
       if (frame === null) {
@@ -194,30 +216,45 @@ export function useScrollAndPointer() {
         cancelAnimationFrame(frame);
       }
     };
-  }, [isTouchDevice]);
+  }, [isTouchDevice, reducedMotion]);
 
-  // Fade between background scenes while scrolling.
-  const midSectionBlend = clamp(
-    (scrollY - 380) / 650,
-    0,
-    1
+  // ==========================================
+  // CINEMATIC BACKGROUND CROSSFADE
+  // ==========================================
+
+  // Golden Monument → Full Moon Stage.
+  // Transition starts at 380px and ends at 1580px.
+  const midSectionBlend = smoothstep(
+    (scrollY - 380) / 1200
   );
 
-  const deepSectionBlend = clamp(
-    (scrollY - 1250) / 700,
-    0,
-    1
+  // Full Moon Stage → Crimson Ritual.
+  // Transition starts at 1580px and ends at 2780px.
+  const deepSectionBlend = smoothstep(
+    (scrollY - 1580) / 1200
   );
 
-  // Gradually increase background image scale.
-  const bgScale =
-    1 + scrollRatio * 0.14;
+  // Gradual cinematic zoom.
+  const bgScale = reducedMotion
+    ? 1
+    : 1 + scrollRatio * 0.14;
 
   return {
     scrollY,
     scrollRatio,
-    pointer,
+
+    pointer:
+      reducedMotion || isTouchDevice
+        ? {
+            x: 0,
+            y: 0,
+            normX: 0,
+            normY: 0,
+          }
+        : pointer,
+
     isTouchDevice,
+    reducedMotion,
     midSectionBlend,
     deepSectionBlend,
     bgScale,

@@ -31,28 +31,57 @@ class TestValidation(unittest.TestCase):
     """
 
     def test_valid_email(self):
-        """Normalize valid KIIT email addresses."""
+        """Normalize valid email addresses from any domain."""
 
-        result = validate_email(
-            "Student@KIIT.AC.IN"
-        )
+        emails = [
+            "Student@KIIT.AC.IN",
+            "Student@GMAIL.COM",
+            "Student@OUTLOOK.COM",
+            "Student@YAHOO.COM",
+            "Student@EXAMPLE.COM",
+        ]
 
-        self.assertEqual(
-            result,
-            "student@kiit.ac.in"
-        )
+        for email in emails:
+            with self.subTest(email=email):
+                result = validate_email(email)
+
+                self.assertEqual(
+                    result,
+                    email.lower()
+                )
 
     def test_invalid_email(self):
         """Reject malformed email addresses."""
-        for email in ("studentgmail.com", "student@", "a@@example.com", "a b@example.com", "a" * 250 + "@example.com"):
-            with self.subTest(email=email), self.assertRaises(ApiError):
-                validate_email(email)
+
+        invalid_emails = [
+            "studentgmail.com",
+            "student@",
+            "a@@example.com",
+            "a b@example.com",
+            "a" * 250 + "@example.com"
+        ]
+
+        for email in invalid_emails:
+            with self.subTest(email=email):
+                with self.assertRaises(ApiError):
+                    validate_email(email)
 
     def test_external_email_domains(self):
         """Accept valid addresses regardless of domain."""
-        for email in ("student@gmail.com", "student@outlook.com", "student@kiit.ac.in.fake.com"):
+
+        emails = [
+            "student@gmail.com",
+            "student@outlook.com",
+            "student@yahoo.com",
+            "student@example.com"
+        ]
+
+        for email in emails:
             with self.subTest(email=email):
-                self.assertEqual(validate_email(email), email)
+                self.assertEqual(
+                    validate_email(email),
+                    email
+                )
 
     def test_valid_name(self):
         """Remove unnecessary surrounding whitespace."""
@@ -66,7 +95,6 @@ class TestValidation(unittest.TestCase):
         """Reject missing attendee names."""
 
         with self.assertRaises(ApiError):
-
             validate_name("")
 
     def test_valid_roll(self):
@@ -88,7 +116,6 @@ class TestValidation(unittest.TestCase):
         )
 
         for tier in tiers:
-
             self.assertEqual(
                 validate_tier(tier),
                 tier
@@ -98,7 +125,6 @@ class TestValidation(unittest.TestCase):
         """Reject unsupported concert tiers."""
 
         with self.assertRaises(ApiError):
-
             validate_tier("SUPER_ADMIN")
 
     def test_pin_with_leading_zero(self):
@@ -121,9 +147,7 @@ class TestValidation(unittest.TestCase):
         ]
 
         for pin in invalid_pins:
-
             with self.assertRaises(ApiError):
-
                 validate_pin(pin)
 
     def test_valid_gate(self):
@@ -138,7 +162,6 @@ class TestValidation(unittest.TestCase):
         """Reject malformed gate identifiers."""
 
         with self.assertRaises(ApiError):
-
             validate_gate_id("INVALID")
 
     def test_valid_pass_id(self):
@@ -163,7 +186,6 @@ class TestValidation(unittest.TestCase):
         """Reject malformed verification sessions."""
 
         with self.assertRaises(ApiError):
-
             validate_challenge_id("invalid")
 
     def test_valid_limit(self):
@@ -178,7 +200,6 @@ class TestValidation(unittest.TestCase):
         """Reject excessively large pagination sizes."""
 
         with self.assertRaises(ApiError):
-
             validate_limit("1000")
 
     def test_valid_filter(self):
@@ -193,7 +214,6 @@ class TestValidation(unittest.TestCase):
         """Reject unsupported roster filters."""
 
         with self.assertRaises(ApiError):
-
             validate_filter("unknown")
 
     def test_valid_timestamp(self):
@@ -211,7 +231,6 @@ class TestValidation(unittest.TestCase):
         """Reject timestamps without a timezone."""
 
         with self.assertRaises(ApiError):
-
             validate_since(
                 "2026-12-13T10:00:00"
             )
@@ -236,10 +255,8 @@ class TestValidation(unittest.TestCase):
         }
 
         with self.assertRaises(ApiError):
-
             parse_body(event)
 
 
 if __name__ == "__main__":
-
     unittest.main()
