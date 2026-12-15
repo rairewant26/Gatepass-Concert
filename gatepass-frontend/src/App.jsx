@@ -30,6 +30,7 @@ import BackgroundLayers from "./components/layout/BackgroundLayers.jsx";
 
 // Common components
 import BackToTop from "./components/common/BackToTop.jsx";
+import SignOutModal from "./components/common/SignOutModal.jsx";
 
 // Website sections
 import HeroSection from "./components/sections/HeroSection.jsx";
@@ -747,6 +748,8 @@ export default function App() {
   const [authOpen, setAuthOpen] =
     useState(false);
 
+  const [signOutOpen, setSignOutOpen] = useState(false);
+
   const isDark =
     theme === "dark";
 
@@ -799,17 +802,10 @@ export default function App() {
    * administrator-only interfaces.
    */
   async function handleLogout() {
+    await gatePass.logout();
     setAdminDrawerOpen(false);
     setAuthOpen(false);
-
-    try {
-      await gatePass.logout();
-    } catch (error) {
-      console.error(
-        "Sign-out failed:",
-        error?.name
-      );
-    }
+    setSignOutOpen(false);
   }
 
   // ==============================
@@ -895,7 +891,7 @@ export default function App() {
           isAdmin={gatePass.isAdmin}
           authLoading={gatePass.authLoading}
           onLogin={openLogin}
-          onLogout={handleLogout}
+          onLogout={() => setSignOutOpen(true)}
         />
 
         {/* Main website sections */}
@@ -953,6 +949,15 @@ export default function App() {
           onClose={closeAdminDrawer}
           gatePass={gatePass}
         />
+
+        {/* Sign-out confirmation dialog */}
+        {signOutOpen && gatePass.user && (
+          <SignOutModal
+            isDark={isDark}
+            onClose={() => setSignOutOpen(false)}
+            onConfirm={handleLogout}
+          />
+        )}
 
         {/* Authentication dialog */}
         {authOpen && !gatePass.user && (
