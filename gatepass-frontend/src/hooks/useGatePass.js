@@ -1,11 +1,3 @@
-/**
- * Main GatePass application controller.
- *
- * Handles authentication, guest credentials,
- * administrator operations, verification,
- * statistics, roster and audit polling.
- */
-
 import {
   useState,
   useEffect,
@@ -37,12 +29,7 @@ import {
   mergeAuditEvents,
 } from "../utils/time.js";
 
-/**
- * Run an asynchronous polling operation.
- *
- * Stops polling when disabled or when
- * the browser tab becomes hidden.
- */
+// Poll only while the browser tab is visible.
 function useVisiblePolling(enabled, interval, task) {
   const taskRef = useRef(task);
 
@@ -80,7 +67,6 @@ function useVisiblePolling(enabled, interval, task) {
 
     function handleVisibility() {
       clearTimeout(timer);
-
       controller?.abort();
 
       if (!document.hidden && !stopped) {
@@ -97,9 +83,7 @@ function useVisiblePolling(enabled, interval, task) {
 
     return () => {
       stopped = true;
-
       clearTimeout(timer);
-
       controller?.abort();
 
       document.removeEventListener(
@@ -110,61 +94,42 @@ function useVisiblePolling(enabled, interval, task) {
   }, [enabled, interval]);
 }
 
-/**
- * Central application state and operations.
- */
 export function useGatePass({
   guestVisible = true,
   adminVisible = false,
 } = {}) {
 
-  // -------------------------------
-  // Authentication state
-  // -------------------------------
+  // ==========================================
+  // AUTHENTICATION STATE
+  // ==========================================
 
   const [user, setUser] = useState(null);
-
-  const [authLoading, setAuthLoading] =
-    useState(true);
-
-  const [authError, setAuthError] =
-    useState("");
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState("");
 
   const isAdmin = Boolean(user?.isAdmin);
-
   const isGuest = Boolean(user?.isGuest);
 
-  // -------------------------------
-  // Guest credential state
-  // -------------------------------
+  // ==========================================
+  // GUEST STATE
+  // ==========================================
 
-  const [guestPass, setGuestPass] =
-    useState(null);
+  const [guestPass, setGuestPass] = useState(null);
+  const [guestError, setGuestError] = useState("");
 
-  const [guestError, setGuestError] =
-    useState("");
-
-  // -------------------------------
-  // Administrator state
-  // -------------------------------
+  // ==========================================
+  // ADMINISTRATOR STATE
+  // ==========================================
 
   const [passes, setPasses] = useState([]);
+  const [stats, setStats] = useState(createInitialStats);
+  const [auditLog, setAuditLog] = useState([]);
+  const [adminError, setAdminError] = useState("");
+  const [selectedQR, setSelectedQR] = useState(null);
 
-  const [stats, setStats] =
-    useState(createInitialStats);
-
-  const [auditLog, setAuditLog] =
-    useState([]);
-
-  const [adminError, setAdminError] =
-    useState("");
-
-  const [selectedQR, setSelectedQR] =
-    useState(null);
-
-  // -------------------------------
-  // Roster state
-  // -------------------------------
+  // ==========================================
+  // ROSTER STATE
+  // ==========================================
 
   const [rosterFilters, setRosterFilters] =
     useState(createInitialRosterFilters);
@@ -175,9 +140,9 @@ export function useGatePass({
   const [rosterCursor, setRosterCursor] =
     useState(null);
 
-  // -------------------------------
-  // Pass issuance state
-  // -------------------------------
+  // ==========================================
+  // PASS ISSUANCE STATE
+  // ==========================================
 
   const [issueForm, setIssueForm] =
     useState(createInitialIssueForm);
@@ -185,39 +150,33 @@ export function useGatePass({
   const [issueMessage, setIssueMessage] =
     useState("");
 
-  // -------------------------------
-  // Gate verification state
-  // -------------------------------
+  // ==========================================
+  // VERIFICATION STATE
+  // ==========================================
 
-  const [gateId, setGateId] =
-    useState(DEFAULT_GATE);
+  const [gateId, setGateId] = useState(DEFAULT_GATE);
+  const [passInput, setPassInput] = useState("");
+  const [pinInput, setPinInput] = useState("");
 
-  const [passInput, setPassInput] =
-    useState("");
-
-  const [pinInput, setPinInput] =
-    useState("");
-
-  const [verification, setVerification] =
-    useState(() =>
-      createInitialVerification(DEFAULT_GATE)
-    );
+  const [verification, setVerification] = useState(
+    () => createInitialVerification(DEFAULT_GATE)
+  );
 
   const [busy, setBusy] = useState(false);
 
   // Prevent simultaneous mutation requests.
   const mutationRef = useRef(false);
 
-  // Prevent old responses from updating a new session.
+  // Prevent old responses from updating new sessions.
   const sessionVersion = useRef(0);
 
-  // Prevent old roster searches from replacing new ones.
+  // Prevent outdated roster searches.
   const rosterVersion = useRef(0);
 
-  // Track the newest audit event.
+  // Track latest audit timestamp.
   const auditTimestampRef = useRef(null);
 
-  // Trigger countdown updates every second.
+  // Update PIN countdown every second.
   const [, setClock] = useState(Date.now());
 
   useEffect(() => {
@@ -228,25 +187,21 @@ export function useGatePass({
     return () => clearInterval(timer);
   }, []);
 
-  const remainingSeconds =
-    getRemainingSeconds(
-      verification.pinExpiresAt
-    );
+  const remainingSeconds = getRemainingSeconds(
+    verification.pinExpiresAt
+  );
 
-  const guestPinSeconds =
-    getRemainingSeconds(
-      guestPass?.pinExpiresAt
-    );
+  const guestPinSeconds = getRemainingSeconds(
+    guestPass?.pinExpiresAt
+  );
 
-  /**
-   * Clear private data after logout
-   * or an authentication change.
-   */
+  // ==========================================
+  // CLEAR PRIVATE DATA
+  // ==========================================
+
   const clearPrivateData = useCallback(() => {
     sessionVersion.current += 1;
-
     rosterVersion.current += 1;
-
     auditTimestampRef.current = null;
 
     setGuestPass(null);
@@ -256,14 +211,11 @@ export function useGatePass({
     setStats(createInitialStats());
     setAuditLog([]);
     setAdminError("");
-
     setSelectedQR(null);
 
     setRosterCursor(null);
     setRosterLoading(false);
-    setRosterFilters(
-      createInitialRosterFilters()
-    );
+    setRosterFilters(createInitialRosterFilters());
 
     setIssueForm(createInitialIssueForm());
     setIssueMessage("");
@@ -278,9 +230,10 @@ export function useGatePass({
     setGateId(DEFAULT_GATE);
   }, []);
 
-  /**
-   * Restore the existing Cognito session.
-   */
+  // ==========================================
+  // RESTORE COGNITO SESSION
+  // ==========================================
+
   useEffect(() => {
     let active = true;
 
@@ -312,17 +265,20 @@ export function useGatePass({
     };
   }, []);
 
-  /**
-   * Authenticate a user.
-   */
+  // ==========================================
+  // LOGIN
+  // ==========================================
+
   const login = useCallback(
     async (email, password) => {
       setAuthLoading(true);
       setAuthError("");
 
       try {
-        const result =
-          await auth.login(email, password);
+        const result = await auth.login(
+          email,
+          password
+        );
 
         if (result.isSignedIn) {
           clearPrivateData();
@@ -343,9 +299,10 @@ export function useGatePass({
     [clearPrivateData]
   );
 
-  /**
-   * Complete an additional Cognito challenge.
-   */
+  // ==========================================
+  // COMPLETE COGNITO LOGIN CHALLENGE
+  // ==========================================
+
   const completeLogin = useCallback(
     async (response) => {
       setAuthLoading(true);
@@ -374,9 +331,10 @@ export function useGatePass({
     [clearPrivateData]
   );
 
-  /**
-   * Sign out and remove private information.
-   */
+  // ==========================================
+  // LOGOUT
+  // ==========================================
+
   const logout = useCallback(async () => {
     setAuthLoading(true);
 
@@ -398,9 +356,10 @@ export function useGatePass({
     }
   }, [clearPrivateData]);
 
-  /**
-   * Retrieve the authenticated guest's own pass.
-   */
+  // ==========================================
+  // FETCH GUEST PASS
+  // ==========================================
+
   const refreshGuestPass = useCallback(
     async (signal) => {
       if (!isGuest) return;
@@ -408,8 +367,7 @@ export function useGatePass({
       const version = sessionVersion.current;
 
       try {
-        const result =
-          await api.getMyPass(signal);
+        const result = await api.getMyPass(signal);
 
         if (
           signal?.aborted ||
@@ -435,9 +393,10 @@ export function useGatePass({
     [isGuest]
   );
 
-  /**
-   * Retrieve official attendance statistics.
-   */
+  // ==========================================
+  // FETCH ADMIN STATISTICS
+  // ==========================================
+
   const refreshStats = useCallback(
     async (signal) => {
       if (!isAdmin) return;
@@ -445,8 +404,7 @@ export function useGatePass({
       const version = sessionVersion.current;
 
       try {
-        const result =
-          await api.getStats(signal);
+        const result = await api.getStats(signal);
 
         if (
           !signal?.aborted &&
@@ -466,9 +424,10 @@ export function useGatePass({
     [isAdmin]
   );
 
-  /**
-   * Retrieve and merge recent audit records.
-   */
+  // ==========================================
+  // FETCH AUDIT LOG
+  // ==========================================
+
   const refreshAudit = useCallback(
     async (signal) => {
       if (!isAdmin) return;
@@ -496,7 +455,6 @@ export function useGatePass({
           events.push(...(result.items || []));
 
           cursor = result.nextCursor;
-
           pageCount += 1;
         } while (
           cursor &&
@@ -534,15 +492,15 @@ export function useGatePass({
     [isAdmin]
   );
 
-  /**
-   * Retrieve the first page of attendee records.
-   */
+  // ==========================================
+  // FETCH ROSTER
+  // ==========================================
+
   const refreshRoster = useCallback(
     async (signal) => {
       if (!isAdmin) return;
 
       const version = ++rosterVersion.current;
-
       const session = sessionVersion.current;
 
       setRosterLoading(true);
@@ -564,10 +522,7 @@ export function useGatePass({
         }
 
         setPasses(result.items || []);
-
-        setRosterCursor(
-          result.nextCursor || null
-        );
+        setRosterCursor(result.nextCursor || null);
       } catch (error) {
         if (
           !signal?.aborted &&
@@ -588,9 +543,10 @@ export function useGatePass({
     [isAdmin, rosterFilters]
   );
 
-  /**
-   * Retrieve the next roster page.
-   */
+  // ==========================================
+  // ROSTER PAGINATION
+  // ==========================================
+
   const loadMorePasses = useCallback(async () => {
     if (
       !isAdmin ||
@@ -601,7 +557,6 @@ export function useGatePass({
     }
 
     const version = rosterVersion.current;
-
     const session = sessionVersion.current;
 
     setRosterLoading(true);
@@ -633,9 +588,7 @@ export function useGatePass({
         return Array.from(records.values());
       });
 
-      setRosterCursor(
-        result.nextCursor || null
-      );
+      setRosterCursor(result.nextCursor || null);
     } catch (error) {
       if (
         version === rosterVersion.current &&
@@ -658,9 +611,10 @@ export function useGatePass({
     rosterFilters,
   ]);
 
-  /**
-   * Refresh all administrator information.
-   */
+  // ==========================================
+  // REFRESH ALL ADMIN DATA
+  // ==========================================
+
   const refreshAdminData = useCallback(
     async () => {
       if (!isAdmin) return;
@@ -681,34 +635,31 @@ export function useGatePass({
     ]
   );
 
-  // Poll the guest credential until it is redeemed.
+  // ==========================================
+  // AUTOMATIC POLLING
+  // ==========================================
+
   useVisiblePolling(
     isGuest &&
       guestVisible &&
       guestPass?.status !== "CHECKED_IN",
-
     POLLING_INTERVALS.GUEST_PASS,
-
     refreshGuestPass
   );
 
-  // Poll administrator statistics only when needed.
   useVisiblePolling(
     isAdmin && adminVisible,
     POLLING_INTERVALS.STATS,
     refreshStats
   );
 
-  // Poll the audit stream only while the drawer is open.
   useVisiblePolling(
     isAdmin && adminVisible,
     POLLING_INTERVALS.AUDIT_LOG,
     refreshAudit
   );
 
-  /**
-   * Debounce roster searches to reduce AWS requests.
-   */
+  // Debounce roster searches.
   useEffect(() => {
     if (!isAdmin || !adminVisible) return;
 
@@ -720,7 +671,6 @@ export function useGatePass({
 
     return () => {
       clearTimeout(timer);
-
       controller.abort();
     };
   }, [
@@ -729,9 +679,10 @@ export function useGatePass({
     refreshRoster,
   ]);
 
-  /**
-   * Retrieve an attendee's signed QR.
-   */
+  // ==========================================
+  // VIEW ATTENDEE QR
+  // ==========================================
+
   const handleViewQR = useCallback(
     async (passId) => {
       if (!isAdmin) return;
@@ -739,18 +690,13 @@ export function useGatePass({
       const version = sessionVersion.current;
 
       try {
-        const result =
-          await api.getPassQR(passId);
+        const result = await api.getPassQR(passId);
 
-        if (
-          version === sessionVersion.current
-        ) {
+        if (version === sessionVersion.current) {
           setSelectedQR(result);
         }
       } catch (error) {
-        if (
-          version === sessionVersion.current
-        ) {
+        if (version === sessionVersion.current) {
           setAdminError(error.message);
         }
       }
@@ -758,11 +704,12 @@ export function useGatePass({
     [isAdmin]
   );
 
-  /**
-   * Issue a new pass through the AWS backend.
-   */
+  // ==========================================
+  // ISSUE PASS — UPDATED FOR PENDING PASSES
+  // ==========================================
+
   const handleIssuePass = useCallback(
-    async () => {
+    async (onIssued) => {
       if (!isAdmin || mutationRef.current) {
         return;
       }
@@ -787,9 +734,20 @@ export function useGatePass({
           issueForm.email
         );
 
-        console.log("normalizeEmail:", typeof auth.normalizeEmail);
-        console.log("isValidTier:", typeof isValidTier);
-        console.log("issuePass:", typeof api.issuePass);
+        console.log(
+          "normalizeEmail:",
+          typeof auth.normalizeEmail
+        );
+
+        console.log(
+          "isValidTier:",
+          typeof isValidTier
+        );
+
+        console.log(
+          "issuePass:",
+          typeof api.issuePass
+        );
 
         if (!isValidTier(issueForm.tier)) {
           throw new Error("Invalid pass tier.");
@@ -811,10 +769,14 @@ export function useGatePass({
           `Pass issued: ${result.passId}`
         );
 
-        setIssueForm(
-          createInitialIssueForm()
-        );
+        setIssueForm(createInitialIssueForm());
 
+        // NEW:
+        // Notify the pending registrations table
+        // immediately after successful issuance.
+        onIssued?.(result);
+
+        // Refresh existing roster, stats and audit.
         await refreshAdminData();
 
         return result;
@@ -836,11 +798,10 @@ export function useGatePass({
     ]
   );
 
-  /**
-   * Reset the local verification interface.
-   *
-   * This does not reset or redeem a backend pass.
-   */
+  // ==========================================
+  // RESET VERIFICATION
+  // ==========================================
+
   const resetVerification = useCallback(() => {
     if (mutationRef.current) return;
 
@@ -852,9 +813,10 @@ export function useGatePass({
     setPinInput("");
   }, [gateId]);
 
-  /**
-   * Change the selected gate.
-   */
+  // ==========================================
+  // CHANGE GATE
+  // ==========================================
+
   const changeGate = useCallback(
     (newGate) => {
       if (
@@ -876,9 +838,10 @@ export function useGatePass({
     []
   );
 
-  /**
-   * Accept only six numeric PIN characters.
-   */
+  // ==========================================
+  // PIN INPUT VALIDATION
+  // ==========================================
+
   const updatePinInput = useCallback(
     (value) => {
       setPinInput(
@@ -890,9 +853,10 @@ export function useGatePass({
     []
   );
 
-  /**
-   * Verify a manual Pass ID or a signed QR.
-   */
+  // ==========================================
+  // STEP 1 — VERIFY QR OR PASS ID
+  // ==========================================
+
   const verifyCredential = useCallback(
     async (credential, source) => {
       if (
@@ -927,10 +891,7 @@ export function useGatePass({
         const result =
           source === "qr"
             ? await api.verifyQR(value, gateId)
-            : await api.verifyPassId(
-                value,
-                gateId
-              );
+            : await api.verifyPassId(value, gateId);
 
         if (
           version !== sessionVersion.current
@@ -939,12 +900,9 @@ export function useGatePass({
         }
 
         const outcome = result.outcome;
-
         const record = result.pass || result;
 
-        if (
-          outcome === "VALID_AWAITING_PIN"
-        ) {
+        if (outcome === "VALID_AWAITING_PIN") {
           if (
             !result.challengeId ||
             !result.pinExpiresAt
@@ -958,8 +916,7 @@ export function useGatePass({
             phase: outcome,
 
             passId:
-              result.passId ||
-              record.passId,
+              result.passId || record.passId,
 
             challengeId: result.challengeId,
 
@@ -1039,7 +996,8 @@ export function useGatePass({
 
           phase,
 
-          guest: error.data?.pass ||
+          guest:
+            error.data?.pass ||
             error.data ||
             null,
 
@@ -1049,7 +1007,6 @@ export function useGatePass({
         });
       } finally {
         mutationRef.current = false;
-
         setBusy(false);
       }
     },
@@ -1061,9 +1018,10 @@ export function useGatePass({
     ]
   );
 
-  /**
-   * Handle manual Pass ID verification.
-   */
+  // ==========================================
+  // MANUAL PASS ID VERIFICATION
+  // ==========================================
+
   const handleVerifyStepOne = useCallback(
     (overrideId) => {
       const value =
@@ -1079,9 +1037,10 @@ export function useGatePass({
     [passInput, verifyCredential]
   );
 
-  /**
-   * Handle a successfully decoded camera QR.
-   */
+  // ==========================================
+  // CAMERA QR VERIFICATION
+  // ==========================================
+
   const handleQRDetected = useCallback(
     (payload) => {
       return verifyCredential(payload, "qr");
@@ -1089,9 +1048,10 @@ export function useGatePass({
     [verifyCredential]
   );
 
-  /**
-   * Confirm entry using the attendee's PIN.
-   */
+  // ==========================================
+  // STEP 2 — CONFIRM ENTRY WITH PIN
+  // ==========================================
+
   const handleVerifyStepTwo = useCallback(
     async () => {
       if (
@@ -1121,9 +1081,7 @@ export function useGatePass({
           phase: "PIN_EXPIRED",
 
           message:
-            getVerificationMessage(
-              "PIN_EXPIRED"
-            ),
+            getVerificationMessage("PIN_EXPIRED"),
         }));
 
         setPinInput("");
@@ -1148,17 +1106,15 @@ export function useGatePass({
       setBusy(true);
 
       try {
-        const result =
-          await api.confirmEntry({
-            passId: verification.passId,
+        const result = await api.confirmEntry({
+          passId: verification.passId,
 
-            pin: pinInput,
+          pin: pinInput,
 
-            gateId: verification.gateId,
+          gateId: verification.gateId,
 
-            challengeId:
-              verification.challengeId,
-          });
+          challengeId: verification.challengeId,
+        });
 
         if (
           version !== sessionVersion.current
@@ -1172,17 +1128,14 @@ export function useGatePass({
           phase: "ENTRY_GRANTED",
 
           guest:
-            result.pass ||
-            previous.guest,
+            result.pass || previous.guest,
 
           pinExpiresAt: null,
 
           challengeId: "",
 
           message:
-            getVerificationMessage(
-              "ENTRY_GRANTED"
-            ),
+            getVerificationMessage("ENTRY_GRANTED"),
 
           errorCode: null,
         }));
@@ -1245,7 +1198,6 @@ export function useGatePass({
         }
       } finally {
         mutationRef.current = false;
-
         setBusy(false);
       }
     },
@@ -1258,9 +1210,10 @@ export function useGatePass({
     ]
   );
 
-  /**
-   * Request an audited administrator override.
-   */
+  // ==========================================
+  // ADMIN PIN UNLOCK
+  // ==========================================
+
   const handleUnlockPass = useCallback(
     async (passId, reason) => {
       if (!isAdmin || mutationRef.current) {
@@ -1296,14 +1249,16 @@ export function useGatePass({
         throw error;
       } finally {
         mutationRef.current = false;
-
         setBusy(false);
       }
     },
     [isAdmin, refreshAdminData]
   );
 
-  // Expose state and operations to React components.
+  // ==========================================
+  // EXPOSE STATE AND FUNCTIONS
+  // ==========================================
+
   return {
     user,
     isAdmin,

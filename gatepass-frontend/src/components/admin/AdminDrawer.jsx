@@ -11,6 +11,7 @@
 
 import React, {
   useState,
+  useMemo,
   useEffect,
   useRef,
 } from "react";
@@ -30,7 +31,12 @@ import {
   Clock,
   ShieldAlert,
   LoaderCircle,
+  ChevronUp,
+  ChevronDown,
 } from "lucide-react";
+
+import PendingPassesTable from "./PendingPassesTable.jsx";
+import usePendingPasses from "../../hooks/usePendingPasses.js";
 
 import LuxuryGoldQR
   from "../common/LuxuryGoldQR.jsx";
@@ -207,7 +213,7 @@ function StatisticsCards({ stats }) {
  * The backend generates the unique Pass ID,
  * QR signature and initial credential status.
  */
-function IssuePassForm({ gatePass }) {
+function IssuePassForm({ gatePass, onIssued }) {
   const {
     issueForm,
     setIssueForm,
@@ -235,7 +241,7 @@ function IssuePassForm({ gatePass }) {
     setSubmitting(true);
 
     try {
-      await handleIssuePass();
+      await handleIssuePass(onIssued);
     } finally {
       setSubmitting(false);
     }
@@ -300,7 +306,7 @@ function IssuePassForm({ gatePass }) {
           />
         </div>
 
-        {/* Institutional email */}
+        {/* Verified email */}
         <div>
           <label
             htmlFor="issue-email"
@@ -311,7 +317,7 @@ function IssuePassForm({ gatePass }) {
               text-[#8C7130]
             "
           >
-            KIIT EMAIL ADDRESS
+            EMAIL ADDRESS
           </label>
 
           <input
@@ -813,6 +819,15 @@ function AttendeeRoster({
   const [qrLoadingId, setQRLoadingId] =
     useState(null);
 
+  const [nameAscending, setNameAscending] = useState(true);
+
+  const sortedPasses = useMemo(() => [...passes].sort((a, b) => {
+    const comparison = String(a.name || "").localeCompare(
+      String(b.name || ""), undefined, { sensitivity: "base" }
+    );
+    return nameAscending ? comparison : -comparison;
+  }), [passes, nameAscending]);
+
   // Request a signed QR credential from AWS.
   async function viewQR(passId) {
     if (qrLoadingId) return;
@@ -837,7 +852,7 @@ function AttendeeRoster({
   return (
     <section
       className="
-        p-5 bg-[#101010]
+        p-5 bg-[#101010] min-w-0 flex flex-col lg:absolute lg:inset-0
         border border-[#8C7130]/35
       "
     >
@@ -852,7 +867,7 @@ function AttendeeRoster({
         className="
           grid grid-cols-1
           sm:grid-cols-[1fr_180px]
-          gap-3 mb-5
+          gap-3 mb-5 shrink-0
         "
       >
         <div className="relative">
@@ -906,14 +921,14 @@ function AttendeeRoster({
       </div>
 
       {/* Scrollable attendee table */}
-      <div className="overflow-x-auto">
+      <div className="min-h-0 max-h-[55vh] lg:max-h-none flex-1 overflow-auto">
         <table
           className="
             w-full min-w-[720px]
             text-left
           "
         >
-          <thead>
+          <thead className="sticky top-0 z-10 bg-[#101010]">
             <tr
               className="
                 border-b
@@ -923,8 +938,15 @@ function AttendeeRoster({
                 text-[#8C7130]
               "
             >
-              <th className="p-3">
-                ATTENDEE
+              <th scope="col" className="p-3" aria-sort={nameAscending ? "ascending" : "descending"}>
+                <button
+                  type="button"
+                  onClick={() => setNameAscending(previous => !previous)}
+                  className="inline-flex items-center gap-1 hover:text-[#D4AF37] focus-visible:outline focus-visible:outline-[#D4AF37]"
+                  aria-label={`Sort attendee names ${nameAscending ? "descending" : "ascending"}`}
+                >
+                  ATTENDEE {nameAscending ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                </button>
               </th>
 
               <th className="p-3">
@@ -950,7 +972,7 @@ function AttendeeRoster({
           </thead>
 
           <tbody>
-            {passes.map((pass) => (
+            {sortedPasses.map((pass) => (
               <RosterRow
                 key={pass.passId}
                 pass={pass}
@@ -961,7 +983,6 @@ function AttendeeRoster({
             ))}
           </tbody>
         </table>
-      </div>
 
       {/* Empty roster state */}
       {!rosterLoading && passes.length === 0 && (
@@ -996,10 +1017,12 @@ function AttendeeRoster({
         </div>
       )}
 
+      </div>
+
       {/* Cursor-based pagination */}
       <div
         className="
-          mt-5 flex flex-wrap
+          mt-5 shrink-0 flex flex-wrap
           items-center justify-between
           gap-3
         "
@@ -1274,172 +1297,87 @@ function getAuditColor(eventType) {
  * with the newest events appearing first.
  */
 function AuditStream({ auditLog }) {
+  const [ascending, setAscending] = useState(false);
+  const sortedAudit = useMemo(() => [...auditLog].sort((a, b) => {
+    const timeA = Date.parse(a.timestamp);
+    const timeB = Date.parse(b.timestamp);
+    // Invalid timestamps always stay at the bottom.
+    if (!Number.isFinite(timeA)) return Number.isFinite(timeB) ? 1 : 0;
+    if (!Number.isFinite(timeB)) return -1;
+    const difference = timeA - timeB ||
+      String(a.timestamp).localeCompare(String(b.timestamp));
+    return ascending ? difference : -difference;
+  }), [auditLog, ascending]);
+
   return (
-    <section
-      className="
-        p-5 bg-[#101010]
-        border border-[#8C7130]/35
-      "
-    >
-      <div
-        className="
-          flex items-start
-          justify-between gap-3
-        "
-      >
+    <section className="min-w-0 p-5 bg-[#101010] border border-[#8C7130]/35">
+      <div className="flex items-start justify-between gap-3">
         <SectionHeading
           icon={Terminal}
           title="Security Audit Stream"
           subtitle="Recent credential issuance, verification and security events."
         />
-
-        <span
-          className="
-            inline-flex items-center gap-2
-            font-mono text-[9px]
-            text-[#D4AF37]
-            tracking-widest
-          "
-        >
-          <span
-            className="
-              w-2 h-2 rounded-full
-              bg-[#D4AF37]
-              animate-pulse
-            "
-          />
-
+        <span className="inline-flex items-center gap-2 font-mono text-[9px] text-[#D4AF37] tracking-widest">
+          <span className="w-2 h-2 rounded-full bg-[#D4AF37] animate-pulse" />
           AUTO REFRESH
         </span>
       </div>
 
-      {/* Audit event list */}
-      <div
-        className="
-          max-h-[420px]
-          overflow-y-auto
-          bg-[#050505]
-          border border-[#8C7130]/25
-        "
-      >
-        {auditLog.length === 0 ? (
-          <div
-            className="
-              p-8 text-center
-              font-mono text-xs
-              text-[#8C7130]
-            "
-          >
-            NO AUDIT EVENTS AVAILABLE
-          </div>
-        ) : (
-          auditLog.map((entry) => {
-            const eventType =
-              entry.eventType ||
-              entry.event ||
-              "UNKNOWN";
-
-            return (
-              <article
-                key={entry.eventId}
-                className="
-                  p-4 border-b
-                  border-[#8C7130]/20
-                  last:border-b-0
-                  hover:bg-[#D4AF37]/5
-                "
-              >
-                {/* Event type and timestamp */}
-                <div
-                  className="
-                    flex flex-wrap
-                    items-center
-                    justify-between gap-2
-                  "
+      <div className="max-h-[70vh] overflow-y-auto overflow-x-auto bg-[#050505] border border-[#8C7130]/25">
+        <table className="w-full border-separate border-spacing-0 text-left">
+          <thead className="sticky top-0 z-10 bg-[#101010] font-mono text-[10px] text-[#D4AF37]">
+            <tr>
+              <th scope="col" className="px-3 py-3">Event / Details</th>
+              <th scope="col" className="px-3 py-3" aria-sort={ascending ? "ascending" : "descending"}>
+                <button
+                  type="button"
+                  onClick={() => setAscending((previous) => !previous)}
+                  className="inline-flex items-center gap-1 hover:text-[#F2D88A] focus-visible:outline focus-visible:outline-[#D4AF37]"
                 >
-                  <span
-                    className={`
-                      font-mono text-[10px]
-                      font-semibold
-                      tracking-wider
-                      ${getAuditColor(eventType)}
-                    `}
-                  >
-                    {getAuditEventLabel(
-                      eventType
-                    )}
-                  </span>
-
-                  <time
-                    className="
-                      font-mono text-[10px]
-                      text-[#8C7130]
-                    "
-                  >
-                    {formatDateTime(
-                      entry.timestamp
-                    )}
-                  </time>
-                </div>
-
-                {/* Attendee and gate information */}
-                <div
-                  className="
-                    mt-2 flex flex-wrap
-                    gap-x-4 gap-y-1
-                    text-xs
-                    text-[#F5F1E8]/65
-                  "
-                >
-                  {entry.name && (
-                    <span>
-                      {entry.name}
+                  Date {ascending ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                </button>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {sortedAudit.map((entry) => {
+              // The backend audit response uses "type".
+              const eventType = entry.eventType || entry.type || entry.event || "UNKNOWN";
+              return (
+                <tr key={entry.eventId} className="hover:bg-[#D4AF37]/5">
+                  <td className="p-3 border-t border-[#8C7130]/20 align-top">
+                    <span className={`font-mono text-[10px] font-semibold tracking-wider ${getAuditColor(eventType)}`}>
+                      {getAuditEventLabel(eventType)}
                     </span>
-                  )}
-
-                  {entry.passId && (
-                    <span
-                      className="
-                        font-mono
-                        text-[#D4AF37]
-                      "
-                    >
-                      {entry.passId}
-                    </span>
-                  )}
-
-                  {entry.gateId && (
-                    <span>
-                      {entry.gateId}
-                    </span>
-                  )}
-                </div>
-
-                {/* Human-readable event description */}
-                <p
-                  className="
-                    mt-2 text-xs
-                    leading-relaxed
-                    text-[#F5F1E8]/55
-                    break-words
-                  "
-                >
-                  {entry.message ||
-                    entry.note ||
-                    eventType}
-                </p>
-              </article>
-            );
-          })
-        )}
+                    <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#F5F1E8]/65">
+                      {entry.name && <span>{entry.name}</span>}
+                      {entry.passId && <span className="font-mono text-[#D4AF37] break-all">{entry.passId}</span>}
+                      {entry.gateId && <span>{entry.gateId}</span>}
+                    </div>
+                    <p className="mt-2 text-xs leading-relaxed text-[#F5F1E8]/55 break-words">
+                      {entry.message || entry.note || eventType}
+                    </p>
+                  </td>
+                  <td className="p-3 border-t border-[#8C7130]/20 align-top">
+                    <time dateTime={entry.timestamp} className="font-mono text-[10px] text-[#8C7130]">
+                      {formatDateTime(entry.timestamp)}
+                    </time>
+                  </td>
+                </tr>
+              );
+            })}
+            {sortedAudit.length === 0 && (
+              <tr>
+                <td colSpan={2} className="p-8 text-center font-mono text-xs text-[#8C7130]">
+                  NO AUDIT EVENTS AVAILABLE
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
       </div>
 
-      <p
-        className="
-          mt-3 font-mono text-[10px]
-          text-[#8C7130]
-        "
-      >
+      <p className="mt-3 font-mono text-[10px] text-[#8C7130]">
         {auditLog.length} RECENT EVENTS LOADED
       </p>
     </section>
@@ -1471,6 +1409,25 @@ export function AdminDrawer({
 
   const authorized =
     open && gatePass.isAdmin;
+
+  const pending = usePendingPasses(
+    authorized,
+    gatePass.user?.userId || gatePass.user?.username
+  );
+
+  function handlePendingIssue(person) {
+    if (gatePass.busy) return;
+
+    // Reuse the existing form so the organizer confirms the name and tier.
+    // Signup currently stores no name by default, so do not invent one.
+    gatePass.setIssueForm({
+      name: person.name || "",
+      email: person.email,
+      rollNo: "",
+      tier: "GENERAL",
+    });
+    document.getElementById("issue-name")?.focus();
+  }
 
   /**
    * Manage keyboard navigation, focus restoration
@@ -1572,7 +1529,7 @@ export function AdminDrawer({
     setRefreshError("");
 
     try {
-      await gatePass.refreshAdminData();
+      await Promise.all([gatePass.refreshAdminData(), pending.refresh()]);
     } catch (error) {
       setRefreshError(
         error.message ||
@@ -1624,11 +1581,11 @@ export function AdminDrawer({
         aria-labelledby="admin-drawer-title"
         className="
           relative z-10
-          w-full max-w-[1200px]
+          w-full max-w-none
           h-full
           bg-[#080808]
           text-[#F5F1E8]
-          border-l border-[#D4AF37]/45
+          border-[#D4AF37]/45
           shadow-[-20px_0_80px_rgba(0,0,0,0.8)]
           flex flex-col
           overflow-hidden
@@ -1798,55 +1755,37 @@ export function AdminDrawer({
             stats={gatePass.stats}
           />
 
-          {/* Credential management and QR viewer */}
-          <div
-            className="
-              grid grid-cols-1
-              lg:grid-cols-[340px_1fr]
-              gap-5 items-start
-            "
-          >
-            <div className="space-y-5">
-
-              {/* Issue a new credential */}
-              <IssuePassForm
-                gatePass={gatePass}
-              />
-
-              {/* Selected attendee QR */}
-              <QRViewer
-                credential={gatePass.selectedQR}
-                onClose={() =>
-                  gatePass.setSelectedQR(null)
-                }
-              />
-
-              {/* PIN unlock form */}
-              {unlockTarget && (
-                <UnlockPassForm
-                  key={unlockTarget.passId}
-                  pass={unlockTarget}
-                  gatePass={gatePass}
-                  onClose={() =>
-                    setUnlockTarget(null)
-                  }
-                />
-              )}
-            </div>
-
-            {/* Searchable attendee roster */}
-            <div className="min-w-0">
-              <AttendeeRoster
-                gatePass={gatePass}
-                onUnlock={setUnlockTarget}
-              />
+          {/* Equal-height credential management panels */}
+          <div className="grid grid-cols-1 lg:grid-cols-[340px_minmax(0,1fr)] gap-5 items-stretch">
+            <IssuePassForm gatePass={gatePass} onIssued={pending.removeIssued} />
+            <div className="relative min-w-0">
+              <AttendeeRoster gatePass={gatePass} onUnlock={setUnlockTarget} />
             </div>
           </div>
 
-          {/* Recent security events */}
-          <AuditStream
-            auditLog={gatePass.auditLog || []}
-          />
+          {/* Keep auxiliary forms outside the equal-height row. */}
+          {(gatePass.selectedQR || unlockTarget) && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
+              <QRViewer credential={gatePass.selectedQR} onClose={() => gatePass.setSelectedQR(null)} />
+              {unlockTarget && (
+                <UnlockPassForm key={unlockTarget.passId} pass={unlockTarget} gatePass={gatePass} onClose={() => setUnlockTarget(null)} />
+              )}
+            </div>
+          )}
+
+          {/* Pending registrations and recent security events */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+            <PendingPassesTable
+              items={pending.items}
+              loading={pending.loading}
+              loaded={pending.loaded}
+              error={pending.error}
+              onRefresh={pending.refresh}
+              onIssue={handlePendingIssue}
+              busy={gatePass.busy}
+            />
+            <AuditStream auditLog={gatePass.auditLog || []} />
+          </div>
         </main>
 
         {/* ==============================
