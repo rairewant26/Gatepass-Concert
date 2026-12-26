@@ -4,9 +4,7 @@
 
 > Built for the AWS Hackathon @ KIIT · [Gate Pass]
 
-🔗 **Live demo:** [Url to be pasted]
-🎥 **Demo video:** [Video to be pasted]
-
+🔗 **Live demo:** (https://gatepass-concert.vercel.app/)
 ---
 
 ## The Problem
@@ -80,7 +78,7 @@ Gate staff scan the QR, then the attendee reads out their PIN. If both are valid
 | **AWS Systems Manager Parameter Store / Secrets Manager** | Holds the QR signing secret so it never appears in code |
 | **AWS IAM** | Least-privilege role per Lambda function |
 | **Amazon CloudWatch** | Logs and debugging |
-| **AWS Amplify Hosting** | HTTPS hosting for the React frontend (HTTPS is required for the phone camera) |
+| **Vercel** | HTTPS hosting for the React frontend (HTTPS is required for the phone camera) |
 
 All services are serverless, so the app scales automatically and costs almost nothing when idle.
 
@@ -154,16 +152,78 @@ VITE_COGNITO_CLIENT_ID=
 VITE_AWS_REGION=
 ```
 
-## Demo Accounts
+## 🚀 Getting Started & Account Setup
 
-| Role | Email | Password |
-|---|---|---|
-| Admin | banikswastik28@gmail.com |
-| Guest | loosends2512@gmail.com | 
+Want to try GatePass 2FA yourself? You can create your own account and configure an independent instance of the application.
 
-## Screenshots
+No demo credentials are required.
 
-[Yet to be added]
+### 1. Create an Account
+- Open the [GatePass application](https://gatepass-concert.vercel.app/).
+- Register using your email address.
+- Verify your email and sign in.
+
+### 2. Configure Your AWS Environment
+To run your own instance, configure the required AWS services:
+
+- Amazon Cognito — user authentication and user groups.
+- Amazon API Gateway — API endpoints and authorization.
+- AWS Lambda — backend processing.
+- Amazon DynamoDB — pass and audit data storage.
+- AWS Systems Manager Parameter Store — QR signing secret.
+- AWS KMS — cryptographic operations.
+- AWS IAM — service permissions.
+
+### 3. Configure the Frontend
+Set up your frontend environment variables using your own AWS resource identifiers. Refer to `.env.example` for the required configuration.
+
+### 4. Deploy Your Instance
+Deploy the backend resources to your AWS account and host the frontend using Vercel or another compatible hosting provider.
+
+**Note:** The public application and your independently configured instance use separate environments. Creating an account on the public application does not automatically provision AWS infrastructure in your own account.
+
+## 📸 Application Screenshots
+
+### 1. Authentication
+
+Secure login interface for authorized administrators.
+
+![GatePass Login Page](https://github.com/user-attachments/assets/0dd5e688-0798-4fd8-81ab-7232010088eb)
+
+---
+
+### 2. Admin Dashboard & Gate Scanner
+
+Administrative interface for managing event entry and scanning guest passes.
+
+**Gate Scanner**
+
+![GatePass Admin Scanner](https://github.com/user-attachments/assets/691d367d-5e9a-4c37-bc82-30ac08cb1b4e)
+
+**Admin Dashboard**
+
+![GatePass Admin Dashboard](https://github.com/user-attachments/assets/a0f73cfe-2d0b-4a46-a5c0-245f33a3b6fa)
+
+---
+
+### 3. Guest Entry
+
+Digital guest identification and entry countdown interface.
+
+| Digital Guest ID | Entry Timer |
+|:---:|:---:|
+| ![Digital Guest ID Card](https://github.com/user-attachments/assets/21240432-b6a9-4026-8287-13fa0834efe7) | ![Guest Entry Timer](https://github.com/user-attachments/assets/54f2f222-4042-4329-9e78-53c9eda5ac9c) |
+
+---
+
+### 4. Entry Confirmation
+
+Confirmation interface and post-confirmation guest experience.
+
+| Entry Confirmation | Post-Confirmation Screen |
+|:---:|:---:|
+| ![GatePass Entry Confirmation](https://github.com/user-attachments/assets/023a234f-f5f4-4f16-a4ec-3c8649dcd318) | ![Post Confirmation Guest Screen](https://github.com/user-attachments/assets/d2fd1820-ffe8-4ca5-b412-5b428aa690a2) |
+
 
 ## Challenges We Solved
 
@@ -180,8 +240,8 @@ VITE_AWS_REGION=
 
 ## Team
 
-- **[Rewant Rai and Janmejay Misra]**: Backend 
-- **[Swastik Banik and Soutrik Banerjee]**: Frontend and AWS infrastructure
+- **[Rewant Rai and Janmejay Misra]**: Backend and AWS Infrastructure
+- **[Swastik Banik and Soutrik Banerjee]**: Frontend and AWS Infrastructure
 
 ---
 
