@@ -243,6 +243,16 @@ Confirmation interface and post-confirmation guest experience.
 - **[Rewant Rai and Janmejay Misra]**: Backend and AWS Infrastructure
 - **[Swastik Banik and Soutrik Banerjee]**: Frontend and AWS Infrastructure
 
+## Development Workflow
+
+This project uses GitHub Actions for continuous integration
+and automated security checks.
+
+Pull requests are validated through:
+- Frontend production build
+- Dependency review
+- CodeQL security analysis
+
 ---
 
 Built with ☁️ on AWS for the AWS Hackathon @ KIIT.
