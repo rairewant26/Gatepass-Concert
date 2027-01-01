@@ -49,3 +49,15 @@ jobs:
 
       - name: Deploy to production
         run: npx vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Verify production deployment
+        run: |
+          echo "Checking production deployment..."
+          curl --fail --silent --show-error \
+            --retry 5 \
+            --retry-delay 5 \
+            --retry-connrefused \
+            https://gatepass-concert.vercel.app/ \
+            --output /dev/null
+          echo "Production deployment is responding successfully."
+
