@@ -46,6 +46,17 @@ jobs:
           VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
+      - name: Debug deployment directory
+        run: |
+          echo "Current directory:"
+          pwd
+
+          echo "Repository contents:"
+          ls -la
+
+          echo "Frontend contents:"
+          ls -la gatepass-frontend
+
       - name: Deploy to Vercel
         run: npx vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}"
         env:
