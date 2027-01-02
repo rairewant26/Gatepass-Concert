@@ -1,5 +1,5 @@
 
-name: Auto Create Pull Request
+name: Auto Create and Merge Pull Request
 
 on:
   push:
@@ -14,37 +14,49 @@ permissions:
   pull-requests: write
 
 jobs:
-  create-pr:
-    name: Create Pull Request
+  create-and-merge-pr:
+    name: Create PR and Enable Auto-merge
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Check for existing pull request
-        id: existing
+      - name: Create PR and enable auto-merge
         env:
           GH_TOKEN: ${{ secrets.AUTO_PR_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BRANCH_NAME: ${{ github.ref_name }}
         run: |
           PR_NUMBER=$(gh pr list \
             --base main \
-            --head "$GITHUB_REF_NAME" \
+            --head "$BRANCH_NAME" \
             --state open \
             --json number \
             --jq '.[0].number')
 
-          echo "number=$PR_NUMBER" >> "$GITHUB_OUTPUT"
+          if [ -z "$PR_NUMBER" ]; then
+            gh pr create \
+              --base main \
+              --head "$BRANCH_NAME" \
+              --title "Automated PR: $BRANCH_NAME" \
+              --body "Automatically created after a push to $BRANCH_NAME.
 
-      - name: Create pull request
-        if: steps.existing.outputs.number == ''
-        env:
-          GH_TOKEN: ${{ secrets.AUTO_PR_TOKEN }}
-        run: |
-          gh pr create \
-            --base main \
-            --head "$GITHUB_REF_NAME" \
-            --title "Automated PR: $GITHUB_REF_NAME" \
-            --body "Automatically created after a push to \`$GITHUB_REF_NAME\`.
+          This PR will be automatically merged after all required checks and branch protection conditions are satisfied."
 
-          Please review the changes and verify all required CI and security checks before merging."
+            PR_NUMBER=$(gh pr list \
+              --base main \
+              --head "$BRANCH_NAME" \
+              --state open \
+              --json number \
+              --jq '.[0].number')
+          fi
+
+          if [ -z "$PR_NUMBER" ]; then
+            echo "Could not find or create the pull request."
+            exit 1
+          fi
+
+          echo "Enabling auto-merge for PR #$PR_NUMBER"
+
+          gh pr merge "$PR_NUMBER" --auto --squash
